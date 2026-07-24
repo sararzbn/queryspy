@@ -1,5 +1,9 @@
 # 🕵️ QuerySpy – Laravel Slow Query Profiler
 
+[![tests](https://github.com/sararzbn/queryspy/actions/workflows/tests.yml/badge.svg)](https://github.com/sararzbn/queryspy/actions/workflows/tests.yml)
+[![Latest Version](https://img.shields.io/packagist/v/sararzbn/queryspy.svg)](https://packagist.org/packages/sararzbn/queryspy)
+[![License](https://img.shields.io/packagist/l/sararzbn/queryspy.svg)](https://packagist.org/packages/sararzbn/queryspy)
+
 **QuerySpy** is a developer-friendly profiler for Laravel that captures slow SQL queries and suggests optimizations.
 
 ## 🚀 Features
