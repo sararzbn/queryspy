@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\Test;
 use QuerySpy\Models\QuerySpyEntry;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 
 class PruneCommandTest extends TestCase
 {

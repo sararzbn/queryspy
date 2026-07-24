@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use QuerySpy\Models\QuerySpyEntry;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 class ClearCommandTest extends TestCase

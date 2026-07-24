@@ -4,7 +4,7 @@ namespace QuerySpy\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use QuerySpy\Models\QuerySpyEntry;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 class QuerySpyTest extends TestCase

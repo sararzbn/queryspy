@@ -3,17 +3,46 @@
     "description": "Laravel profiler for slow queries with smart suggestions",
     "type": "library",
     "license": "MIT",
+    "keywords": [
+        "laravel",
+        "query",
+        "profiler",
+        "slow-query",
+        "n-plus-one",
+        "performance",
+        "debugging",
+        "database"
+    ],
+    "homepage": "https://github.com/sararzbn/queryspy",
+    "support": {
+        "issues": "https://github.com/sararzbn/queryspy/issues",
+        "source": "https://github.com/sararzbn/queryspy"
+    },
     "authors": [
         {
             "name": "Sara Rouzbahani",
             "email": "srouzbahani35@gmail.com"
         }
     ],
-    "require": {},
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^11.0 || ^12.0",
+        "illuminate/database": "^11.0 || ^12.0",
+        "illuminate/console": "^11.0 || ^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0 || ^10.0",
+        "phpunit/phpunit": "^10.5 || ^11.0"
+    },
     "autoload": {
         "psr-4": {
             "QuerySpy\\": "src/",
             "QuerySpy\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "QuerySpy\\Tests\\": "tests/"
         }
     },
     "extra": {
@@ -22,6 +51,12 @@
                 "QuerySpy\\QuerySpyServiceProvider"
             ]
         }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit"
+    },
+    "config": {
+        "sort-packages": true
     },
     "minimum-stability": "stable",
     "prefer-stable": true

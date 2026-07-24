@@ -4,7 +4,7 @@ namespace QuerySpy\Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
 use QuerySpy\Support\QuerySpy;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 
 class EnabledConfigTest extends TestCase
 {

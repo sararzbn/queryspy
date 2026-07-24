@@ -3,7 +3,7 @@
 namespace QuerySpy\Tests\Feature;
 
 use QuerySpy\Support\helpers;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 class SuggestionTest extends TestCase

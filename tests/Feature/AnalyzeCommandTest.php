@@ -5,7 +5,7 @@ namespace QuerySpy\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use QuerySpy\Models\QuerySpyEntry;
-use Tests\TestCase;
+use QuerySpy\Tests\TestCase;
 
 class AnalyzeCommandTest extends TestCase
 {
