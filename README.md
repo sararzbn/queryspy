@@ -122,6 +122,7 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
+- [ ] N+1 query detection (flag repeated query shapes within a single request)
 - [ ] Tag queries with request / route / user context
 
 ## 👩‍💻 Author
