@@ -122,9 +122,7 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
-- [ ] Live dashboard updates (AJAX polling)
-- [ ] Tag queries with request/user context
-- [ ] JOIN performance analyzer
+- [ ] Tag queries with request / route / user context
 
 ## 👩‍💻 Author
 
