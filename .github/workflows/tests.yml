@@ -19,6 +19,12 @@ jobs:
             laravel: '11.x'
           - testbench: '10.*'
             laravel: '12.x'
+          - php: '8.3'
+            testbench: '11.*'
+            laravel: '13.x'
+          - php: '8.4'
+            testbench: '11.*'
+            laravel: '13.x'
 
     name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel }}
 

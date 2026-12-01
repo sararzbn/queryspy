@@ -6,6 +6,10 @@
 
 **QuerySpy** is a developer-friendly profiler for Laravel that captures slow SQL queries and suggests optimizations.
 
+![QuerySpy dashboard showing slow queries and filters](docs/dashboard.png)
+
+Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
+
 ## 🚀 Features
 
 - Logs all slow database queries
