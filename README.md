@@ -15,10 +15,12 @@ Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
 - Logs all slow database queries
 - Detects possible N+1 queries caused by repeated Eloquent relationship loading
 - Dark dashboard with search, filters, and pagination
+- Records request paths for slow queries and possible N+1 issues
 - Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
 - CLI commands to export or clear query logs
 - Works out of the box with zero config
-- 100% test coverage
+- Automated test suite
+
 ## 📦 Installation
 
 To install the package, simply run the following Composer command:
@@ -42,6 +44,7 @@ This creates `config/queryspy.php` with the following options:
 | `enabled` | `true` | Master switch. Set `QUERYSPY_ENABLED=false` in `.env` to disable capturing entirely. |
 | `environments` | `['local', 'staging']` | Only capture queries in these environments. An empty array `[]` means capture everywhere. |
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
+| `record_query_string_values` | `false` | Record the full query string when enabled via `QUERYSPY_RECORD_QUERY_STRING_VALUES`. |
 | `n_plus_one.enabled` | `true` | Enable detection of possible N+1 queries. Override with `QUERYSPY_N_PLUS_ONE`. |
 | `n_plus_one.threshold` | `5` | Flag an Eloquent relationship query repeated at least this many times in one request. Override with `QUERYSPY_N_PLUS_ONE_THRESHOLD`. |
 
@@ -50,6 +53,7 @@ You can also configure these via `.env`:
 ```
 QUERYSPY_ENABLED=true
 QUERYSPY_THRESHOLD=300
+QUERYSPY_RECORD_QUERY_STRING_VALUES=false
 QUERYSPY_N_PLUS_ONE=true
 QUERYSPY_N_PLUS_ONE_THRESHOLD=5
 ```
@@ -85,6 +89,8 @@ browse results 20 at a time. The dashboard also shows when each entry was record
 It shows the request path, such as `/orders/123`, when available; command-line
 queries have no route. Query strings are hidden by default. To record them in full,
 including potentially sensitive values, set `QUERYSPY_RECORD_QUERY_STRING_VALUES=true`.
+For example, `/orders/123?token=abc` is recorded as `/orders/123?[REDACTED]`
+by default, or in full when the setting is enabled.
 Paths themselves may also contain sensitive information. Run `php artisan migrate`
 after upgrading to add the column.
 
@@ -113,7 +119,7 @@ Run it with:
 php artisan db:seed --class="QuerySpy\Database\Seeders\QuerySpySeeder"
 ```
 
-This inserts 40 sample slow queries. Use `php artisan queryspy:clear` to wipe them again.
+This inserts 40 sample slow queries and one possible N+1 entry. Use `php artisan queryspy:clear` to wipe them again.
 
 > **Note:** The seeder namespace is registered in the package's `composer.json`
 > autoload. If you change the package's `composer.json`, run
