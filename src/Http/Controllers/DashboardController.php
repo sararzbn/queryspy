@@ -59,6 +59,7 @@ class DashboardController extends Controller
                 'created_at' => $entry->created_at?->format('Y-m-d H:i:s') ?? 'unknown',
                 'source' => $entry->source_file ?? 'unknown',
                 'line' => $entry->source_line,
+                'route' => $entry->route,
                 'suggestion' => helpers::getSuggestionForQuery($entry->sql),
             ];
         });

@@ -13,6 +13,7 @@ use QuerySpy\Console\PruneCommand;
 use QuerySpy\Models\QuerySpyEntry;
 use QuerySpy\Support\QuerySpy;
 use QuerySpy\Support\NPlusOneDetector;
+use QuerySpy\Support\RequestRoute;
 use Illuminate\Support\Facades\Schema;
 
 class QuerySpyServiceProvider extends ServiceProvider
@@ -40,6 +41,7 @@ class QuerySpyServiceProvider extends ServiceProvider
             }
 
             $source = $this->resolveSource();
+            $route = RequestRoute::current();
 
             // Feed every query to the N+1 detector. It tallies query shapes
             // now and decides which ones repeated too often when the request
@@ -50,7 +52,8 @@ class QuerySpyServiceProvider extends ServiceProvider
                     $query->time,
                     $source['file'] ?? null,
                     $source['line'] ?? null,
-                    $source['is_relation_query'] ?? false
+                    $source['is_relation_query'] ?? false,
+                    $route
                 );
             }
 
@@ -61,7 +64,7 @@ class QuerySpyServiceProvider extends ServiceProvider
                 // Guard: table may not be migrated yet. This check runs a
                 // fast query, which is why it stays inside the slow branch —
                 // it can never re-enter this branch and recurse.
-                if (!Schema::hasTable('query_spy_entries')) {
+                if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'route')) {
                     return;
                 }
 
@@ -79,6 +82,7 @@ class QuerySpyServiceProvider extends ServiceProvider
                     'bindings' => $redactedBindings,
                     'time_ms' => $query->time,
                     'type' => 'slow',
+                    'route' => $route,
                     'source_file' => $source['file'] ?? null,
                     'source_line' => $source['line'] ?? null,
                 ]);

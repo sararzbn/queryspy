@@ -82,6 +82,11 @@ https://my-app.test/queryspy
 
 Search by SQL or source, filter by minimum execution time or query type, and
 browse results 20 at a time. The dashboard also shows when each entry was recorded.
+It shows the request path, such as `/orders/123`, when available; command-line
+queries have no route. Query strings are hidden by default. To record them in full,
+including potentially sensitive values, set `QUERYSPY_RECORD_QUERY_STRING_VALUES=true`.
+Paths themselves may also contain sensitive information. Run `php artisan migrate`
+after upgrading to add the column.
 
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
@@ -152,7 +157,7 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
-- [ ] Show request and route context for recorded queries
+- [x] Show request paths for recorded queries
 - [ ] Improve optimization suggestions and reduce false positives
 - [ ] Group similar queries to make repeated patterns easier to spot
 

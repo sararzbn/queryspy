@@ -24,6 +24,7 @@
                 <th>Recorded at</th>
                 <th>SQL</th>
                 <th>Type</th>
+                <th>Route</th>
                 <th>Source</th>
                 <th>Suggestion</th>
             </tr>
@@ -41,6 +42,7 @@
                             <span class="badge">Slow query</span>
                         @endif
                     </td>
+                    <td>{{ $entry['route'] ?? '—' }}</td>
                     <td>{{ $entry['source'] }}@if($entry['line']):{{ $entry['line'] }}@endif</td>
                     <td class="suggestion">{{ $entry['suggestion'] }}</td>
                 </tr>

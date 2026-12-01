@@ -9,10 +9,43 @@ use PHPUnit\Framework\Attributes\Test;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 
 class QuerySpyTest extends TestCase
 {
     use RefreshDatabase;
+
+    #[Test]
+    public function it_can_record_the_full_query_string_when_enabled()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.record_query_string_values' => true]);
+        Log::shouldReceive('channel')->once()->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->once();
+
+        Route::get('/orders/{order}', function () {
+            event(new QueryExecuted('select ? as value', [123], 100, DB::connection()));
+            return 'OK';
+        });
+
+        $this->get('/orders/123?token=secret')->assertOk();
+        $this->assertDatabaseHas('query_spy_entries', ['route' => '/orders/123?token=secret']);
+    }
+
+    #[Test]
+    public function it_stores_the_request_path_and_redacts_the_query_string()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1]);
+        Log::shouldReceive('channel')->once()->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->once();
+
+        Route::get('/orders/{order}', function () {
+            event(new QueryExecuted('select ? as value', [123], 100, DB::connection()));
+            return 'OK';
+        });
+
+        $this->get('/orders/123?token=secret')->assertOk();
+        $this->assertDatabaseHas('query_spy_entries', ['route' => '/orders/123?[REDACTED]', 'type' => 'slow']);
+    }
 
     #[Test]
     public function it_redacts_bindings_in_the_log_and_database()

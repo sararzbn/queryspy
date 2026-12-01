@@ -54,7 +54,7 @@ class NPlusOneDetectionTest extends TestCase
             ['id' => 3, 'user_id' => 3],
         ]);
 
-        Route::get('/test-orders', function () {
+        Route::get('/test-orders/{id}', function () {
             foreach (Order::all() as $order) {
                 $order->user;
             }
@@ -62,11 +62,12 @@ class NPlusOneDetectionTest extends TestCase
             return 'OK';
         });
 
-        $response = $this->get('/test-orders');
+        $response = $this->get('/test-orders/123');
         $response->assertOk();
         $this->assertDatabaseHas('query_spy_entries', [
             'type' => 'n_plus_one',
             'occurrences' => 3,
+            'route' => '/test-orders/123',
         ]);
     }
 

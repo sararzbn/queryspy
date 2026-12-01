@@ -25,10 +25,10 @@ class QuerySpySeeder extends Seeder
         ];
 
         $sources = [
-            ['file' => 'routes/web.php', 'line' => 12],
-            ['file' => 'app/Http/Controllers/OrderController.php', 'line' => 45],
-            ['file' => 'app/Http/Controllers/ReportController.php', 'line' => 88],
-            ['file' => 'app/Services/InvoiceService.php', 'line' => 130],
+            ['file' => 'routes/web.php', 'line' => 12, 'route' => '/dashboard'],
+            ['file' => 'app/Http/Controllers/OrderController.php', 'line' => 45, 'route' => '/orders/123'],
+            ['file' => 'app/Http/Controllers/ReportController.php', 'line' => 88, 'route' => '/reports'],
+            ['file' => 'app/Services/InvoiceService.php', 'line' => 130, 'route' => '/invoices/42'],
         ];
 
         $count = 40;
@@ -43,6 +43,7 @@ class QuerySpySeeder extends Seeder
                 'time_ms'     => round(mt_rand(300, 5000) + mt_rand(0, 99) / 100, 2),
                 'source_file' => $source['file'],
                 'source_line' => $source['line'],
+                'route'       => $source['route'],
             ]);
         }
 
@@ -54,6 +55,7 @@ class QuerySpySeeder extends Seeder
             'occurrences' => 15,
             'source_file' => 'app/Http/Controllers/OrderController.php',
             'source_line' => 45,
+            'route' => '/orders/123',
         ]);
 
         $this->command?->info("Seeded {$count} fake slow queries and one possible N+1 into query_spy_entries.");

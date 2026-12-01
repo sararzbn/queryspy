@@ -91,6 +91,7 @@ class DashboardRouteTest extends TestCase
             'time_ms' => 1234.56,
             'source_file' => 'routes/web.php',
             'source_line' => 12,
+            'route' => '/orders/123',
         ]);
 
         $entry->created_at = '2026-01-15 10:30:00';
@@ -103,5 +104,6 @@ class DashboardRouteTest extends TestCase
         $response->assertSee('SELECT * FROM users');
         $response->assertSee('ORDER BY');
         $response->assertSee('2026-01-15 10:30:00');
+        $response->assertSee('/orders/123');
     }
 }

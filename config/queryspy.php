@@ -25,6 +25,9 @@ return [
      */
     'retention_days' => env('QUERYSPY_RETENTION_DAYS', 7),
 
+    // Query string values are hidden unless explicitly enabled.
+    'record_query_string_values' => env('QUERYSPY_RECORD_QUERY_STRING_VALUES', false),
+
     /*
      * N+1 query detection. QuerySpy watches the queries within a single
      * request and, when the same query shape runs many times, records it
