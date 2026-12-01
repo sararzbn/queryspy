@@ -10,7 +10,7 @@
 
 - Logs all slow database queries
 - Detects possible N+1 queries caused by repeated Eloquent relationship loading
-- Clean dashboard with filters and search
+- Dark dashboard with search, filters, and pagination
 - Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
 - CLI commands to export or clear query logs
 - Works out of the box with zero config
@@ -69,7 +69,14 @@ php artisan migrate
 
 ### Dashboard
 
-Open in browser:
+Open the dashboard in your browser:
+
+```
+http://localhost:8000/queryspy
+```
+
+Search by SQL or source, filter by minimum execution time or query type, and
+browse results 20 at a time. The dashboard also shows when each entry was recorded.
 
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
@@ -83,10 +90,6 @@ Gate::define('viewQuerySpy', fn ($user) => $user?->is_admin === true);
 
 Ensure your authentication middleware runs before the dashboard when access
 depends on the logged-in user. Query data may contain sensitive information.
-
-```
-http://localhost:8000/queryspy
-```
 
 ### Seeding demo data (for testing)
 

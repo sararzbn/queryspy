@@ -1,21 +1,23 @@
 @extends('queryspy::layout')
 
 @section('content')
-    <form method="GET" style="margin-bottom: 1rem;">
-        <input type="text" name="search" placeholder="Search SQL..." value="{{ $search ?? '' }}" />
-        <input type="text" name="source" placeholder="Filter by source..." value="{{ $sourceFilter ?? '' }}" />
-        <input type="number" name="min_time" placeholder="Min time (ms)" value="{{ $minTime ?? '' }}" />
-        <select name="type" aria-label="Query type">
+    <section class="panel" aria-labelledby="queries-heading">
+    <div class="panel-heading"><div><h2 id="queries-heading">Recorded queries</h2><p>Filter and inspect queries that need your attention.</p></div><span class="count">{{ $entries->total() }} results</span></div>
+    <form method="GET" class="filters">
+        <label class="filter-field">SQL <input type="text" name="search" placeholder="Search SQL..." value="{{ $search ?? '' }}" /></label>
+        <label class="filter-field">Source <input type="text" name="source" placeholder="Filter by source..." value="{{ $sourceFilter ?? '' }}" /></label>
+        <label class="filter-field">Min time (ms) <input type="number" name="min_time" placeholder="e.g. 300" value="{{ $minTime ?? '' }}" /></label>
+        <label class="filter-field">Type <select name="type">
             <option value="">All types</option>
             <option value="slow" @selected($type === 'slow')>Slow query</option>
             <option value="n_plus_one" @selected($type === 'n_plus_one')>Possible N+1</option>
-        </select>
+        </select></label>
         <button type="submit">Filter</button>
-        <a href="{{ url()->current() }}">Reset</a>
+        <a class="reset-link" href="{{ url()->current() }}">Reset</a>
     </form>
 
     @if (count($entries))
-        <table>
+        <div class="table-wrap"><table>
             <thead>
             <tr>
                 <th>Time (ms)</th>
@@ -29,24 +31,25 @@
             <tbody>
             @foreach ($entries as $entry)
                 <tr>
-                    <td>{{ $entry['time'] }}</td>
-                    <td>{{ $entry['created_at'] }}</td>
-                    <td><code>{{ $entry['sql'] }}</code></td>
+                    <td class="duration">{{ $entry['time'] }} ms</td>
+                    <td class="date">{{ $entry['created_at'] }}</td>
+                    <td class="sql-cell"><code>{{ $entry['sql'] }}</code></td>
                     <td>
                         @if ($entry['type'] === 'n_plus_one')
-                            Possible N+1 — {{ $entry['occurrences'] }} occurrences
+                            <span class="badge n-plus-one">Possible N+1 — {{ $entry['occurrences'] }} occurrences</span>
                         @else
-                            Slow query
+                            <span class="badge">Slow query</span>
                         @endif
                     </td>
                     <td>{{ $entry['source'] }}@if($entry['line']):{{ $entry['line'] }}@endif</td>
-                    <td>{{ $entry['suggestion'] }}</td>
+                    <td class="suggestion">{{ $entry['suggestion'] }}</td>
                 </tr>
             @endforeach
             </tbody>
-        </table>
-        {{ $entries->links() }}
+        </table></div>
+        {{ $entries->links('queryspy::pagination') }}
     @else
-        <p>No slow queries found.</p>
+        <div class="empty"><strong>No queries found</strong><p>Try adjusting your filters, or check back after queries are recorded.</p></div>
     @endif
+    </section>
 @endsection

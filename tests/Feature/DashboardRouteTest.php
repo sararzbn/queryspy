@@ -99,7 +99,7 @@ class DashboardRouteTest extends TestCase
         $response = $this->get('/queryspy');
 
         $response->assertStatus(200);
-        $response->assertSee('QuerySpy – Slow Queries');
+        $response->assertSee('Query activity');
         $response->assertSee('SELECT * FROM users');
         $response->assertSee('ORDER BY');
         $response->assertSee('2026-01-15 10:30:00');
