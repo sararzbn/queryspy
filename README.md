@@ -152,7 +152,9 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
-- [ ] Tag queries with request / route / user context
+- [ ] Show request and route context for recorded queries
+- [ ] Improve optimization suggestions and reduce false positives
+- [ ] Group similar queries to make repeated patterns easier to spot
 
 ## 👩‍💻 Author
 
