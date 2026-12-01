@@ -65,16 +65,18 @@ class QuerySpyServiceProvider extends ServiceProvider
                     return;
                 }
 
+                $redactedBindings = array_fill(0, count($query->bindings), '[REDACTED]');
+
                 Log::channel('queryspy')->info('Slow query detected', [
                     'sql' => $query->sql,
-                    'bindings' => $query->bindings,
+                    'bindings' => $redactedBindings,
                     'time_ms' => $query->time,
                     'source' => $source,
                 ]);
 
                 QuerySpyEntry::create([
                     'sql' => $query->sql,
-                    'bindings' => $query->bindings,
+                    'bindings' => $redactedBindings,
                     'time_ms' => $query->time,
                     'type' => 'slow',
                     'source_file' => $source['file'] ?? null,
