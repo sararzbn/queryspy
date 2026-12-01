@@ -38,12 +38,12 @@ class SuggestionTest extends TestCase
 
 
     #[Test]
-    public function it_returns_positive_message_for_optimized_queries()
+    public function it_reports_when_no_suggestions_are_found()
     {
         $sql = 'SELECT id, name FROM users WHERE active = true LIMIT 10';
 
         $suggestion = helpers::getSuggestionForQuery($sql);
 
-        $this->assertEquals('✅ Looks fine', $suggestion);
+        $this->assertEquals('No suggestions found', $suggestion);
     }
 }

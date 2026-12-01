@@ -44,6 +44,6 @@ class helpers
             $suggestions[] = 'Subqueries can be costly; consider restructuring or joining';
         }
 
-        return $suggestions ? implode(' | ', $suggestions) : '✅ Looks fine';
+        return $suggestions ? implode(' | ', $suggestions) : 'No suggestions found';
     }
 }
