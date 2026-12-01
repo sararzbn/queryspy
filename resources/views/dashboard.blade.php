@@ -14,6 +14,7 @@
             <thead>
             <tr>
                 <th>Time (ms)</th>
+                <th>Recorded at</th>
                 <th>SQL</th>
                 <th>Type</th>
                 <th>Source</th>
@@ -24,6 +25,7 @@
             @foreach ($entries as $entry)
                 <tr>
                     <td>{{ $entry['time'] }}</td>
+                    <td>{{ $entry['created_at'] }}</td>
                     <td><code>{{ $entry['sql'] }}</code></td>
                     <td>
                         @if ($entry['type'] === 'n_plus_one')

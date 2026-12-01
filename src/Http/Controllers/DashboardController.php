@@ -51,6 +51,7 @@ class DashboardController extends Controller
                 'type' => $entry->type,
                 'occurrences' => $entry->occurrences,
                 'time' => round($entry->time_ms, 2),
+                'created_at' => $entry->created_at?->format('Y-m-d H:i:s') ?? 'unknown',
                 'source' => $entry->source_file ?? 'unknown',
                 'line' => $entry->source_line,
                 'suggestion' => helpers::getSuggestionForQuery($entry->sql),

@@ -67,8 +67,7 @@ class DashboardRouteTest extends TestCase
     #[Test]
     public function it_loads_the_queryspy_dashboard_page()
     {
-
-        QuerySpyEntry::create([
+        $entry = QuerySpyEntry::create([
             'sql' => 'SELECT * FROM users ORDER BY name',
             'bindings' => [],
             'time_ms' => 1234.56,
@@ -76,11 +75,15 @@ class DashboardRouteTest extends TestCase
             'source_line' => 12,
         ]);
 
+        $entry->created_at = '2026-01-15 10:30:00';
+        $entry->save();
+
         $response = $this->get('/queryspy');
 
         $response->assertStatus(200);
         $response->assertSee('QuerySpy – Slow Queries');
         $response->assertSee('SELECT * FROM users');
         $response->assertSee('ORDER BY');
+        $response->assertSee('2026-01-15 10:30:00');
     }
 }
