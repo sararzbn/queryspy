@@ -17,6 +17,11 @@ class DashboardController extends Controller
      */
     public function index()
     {
+        // Applications may define this gate to grant access outside local.
+        if (!app()->environment('local') && !\Illuminate\Support\Facades\Gate::allows('viewQuerySpy')) {
+            abort(403);
+        }
+
         if (!Schema::hasTable('query_spy_entries')) {
             return view('queryspy::dashboard-not-ready');
         }

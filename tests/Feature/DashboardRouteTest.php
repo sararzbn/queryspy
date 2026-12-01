@@ -11,6 +11,22 @@ class DashboardRouteTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app['env'] = 'local';
+    }
+
+    #[Test]
+    public function dashboard_requires_explicit_access_outside_local()
+    {
+        $this->app['env'] = 'production';
+        $this->get('/queryspy')->assertForbidden();
+
+        \Illuminate\Support\Facades\Gate::define('viewQuerySpy', fn ($user = null) => true);
+        $this->get('/queryspy')->assertOk();
+    }
+
     #[Test]
     public function it_shows_a_possible_n_plus_one_and_its_occurrences()
     {

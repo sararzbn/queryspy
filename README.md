@@ -71,6 +71,19 @@ php artisan migrate
 
 Open in browser:
 
+The dashboard is accessible in the `local` environment. In other environments,
+define a `viewQuerySpy` gate in your application to authorize access. For example,
+in `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('viewQuerySpy', fn ($user) => $user?->is_admin === true);
+```
+
+Ensure your authentication middleware runs before the dashboard when access
+depends on the logged-in user. Query data may contain sensitive information.
+
 ```
 http://localhost:8000/queryspy
 ```
