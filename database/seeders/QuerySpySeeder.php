@@ -46,6 +46,16 @@ class QuerySpySeeder extends Seeder
             ]);
         }
 
-        $this->command?->info("Seeded {$count} fake slow queries into query_spy_entries.");
+        QuerySpyEntry::create([
+            'sql' => 'select * from users where id = ?',
+            'bindings' => [],
+            'time_ms' => 45.0,
+            'type' => 'n_plus_one',
+            'occurrences' => 15,
+            'source_file' => 'app/Http/Controllers/OrderController.php',
+            'source_line' => 45,
+        ]);
+
+        $this->command?->info("Seeded {$count} fake slow queries and one possible N+1 into query_spy_entries.");
     }
 }

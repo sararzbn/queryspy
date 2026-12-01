@@ -42,6 +42,8 @@ class DashboardController extends Controller
         $entries = $query->get()->map(function ($entry) {
             return [
                 'sql' => $entry->sql,
+                'type' => $entry->type,
+                'occurrences' => $entry->occurrences,
                 'time' => round($entry->time_ms, 2),
                 'source' => $entry->source_file ?? 'unknown',
                 'line' => $entry->source_line,

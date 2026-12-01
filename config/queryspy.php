@@ -24,4 +24,18 @@ return [
      * deletes entries older than this. Schedule it to keep the table tidy.
      */
     'retention_days' => env('QUERYSPY_RETENTION_DAYS', 7),
+
+    /*
+     * N+1 query detection. QuerySpy watches the queries within a single
+     * request and, when the same query shape runs many times, records it
+     * as a likely N+1 problem (even if each individual query is fast).
+     */
+    'n_plus_one' => [
+        // Set QUERYSPY_N_PLUS_ONE=false to turn detection off.
+        'enabled' => env('QUERYSPY_N_PLUS_ONE', true),
+
+        // A query shape repeated at least this many times in one request
+        // is flagged as an N+1. Raise it to reduce noise.
+        'threshold' => env('QUERYSPY_N_PLUS_ONE_THRESHOLD', 5),
+    ],
 ];

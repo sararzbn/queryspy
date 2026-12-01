@@ -12,6 +12,23 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_shows_a_possible_n_plus_one_and_its_occurrences()
+    {
+        QuerySpyEntry::create([
+            'sql' => 'select * from users where id = ?',
+            'bindings' => [],
+            'time_ms' => 45,
+            'type' => 'n_plus_one',
+            'occurrences' => 15,
+        ]);
+
+        $this->get('/queryspy')
+            ->assertOk()
+            ->assertSee('Possible N+1')
+            ->assertSee('15 occurrences');
+    }
+
+    #[Test]
     public function it_loads_the_queryspy_dashboard_page()
     {
 

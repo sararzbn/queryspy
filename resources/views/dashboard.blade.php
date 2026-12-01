@@ -15,6 +15,7 @@
             <tr>
                 <th>Time (ms)</th>
                 <th>SQL</th>
+                <th>Type</th>
                 <th>Source</th>
                 <th>Suggestion</th>
             </tr>
@@ -24,6 +25,13 @@
                 <tr>
                     <td>{{ $entry['time'] }}</td>
                     <td><code>{{ $entry['sql'] }}</code></td>
+                    <td>
+                        @if ($entry['type'] === 'n_plus_one')
+                            Possible N+1 — {{ $entry['occurrences'] }} occurrences
+                        @else
+                            Slow query
+                        @endif
+                    </td>
                     <td>{{ $entry['source'] }}@if($entry['line']):{{ $entry['line'] }}@endif</td>
                     <td>{{ $entry['suggestion'] }}</td>
                 </tr>

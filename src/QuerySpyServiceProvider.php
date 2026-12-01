@@ -12,6 +12,7 @@ use QuerySpy\Console\ExportCommand;
 use QuerySpy\Console\PruneCommand;
 use QuerySpy\Models\QuerySpyEntry;
 use QuerySpy\Support\QuerySpy;
+use QuerySpy\Support\NPlusOneDetector;
 use Illuminate\Support\Facades\Schema;
 
 class QuerySpyServiceProvider extends ServiceProvider
@@ -32,47 +33,66 @@ class QuerySpyServiceProvider extends ServiceProvider
                 return;
             }
 
+            // Never profile QuerySpy's own reads/writes, so we don't count
+            // (or recurse into) the queries this listener itself triggers.
+            if (str_contains($query->sql, 'query_spy_entries')) {
+                return;
+            }
+
+            $source = $this->resolveSource();
+
+            // Feed every query to the N+1 detector. It tallies query shapes
+            // now and decides which ones repeated too often when the request
+            // ends (see the terminating callback below).
+            if (config('queryspy.n_plus_one.enabled', true)) {
+                app(NPlusOneDetector::class)->collectQuery(
+                    $query->sql,
+                    $query->time,
+                    $source['file'] ?? null,
+                    $source['line'] ?? null,
+                    $source['is_relation_query'] ?? false
+                );
+            }
+
+            // Record individual slow queries above the time threshold.
             $threshold = config('queryspy.threshold', 300);
 
             if ($query->time > $threshold) {
-
-                // Guard: Do nothing if the table doesn't exist
+                // Guard: table may not be migrated yet. This check runs a
+                // fast query, which is why it stays inside the slow branch —
+                // it can never re-enter this branch and recurse.
                 if (!Schema::hasTable('query_spy_entries')) {
                     return;
                 }
-                $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 20);
-
-                $source = collect($backtrace)->first(function ($trace) {
-                    if (!isset($trace['file'])) return false;
-
-                    $file = $trace['file'];
-
-                    return str_starts_with($file, base_path('routes')) ||
-                        str_starts_with($file, base_path('app')) ||
-                        str_starts_with($file, base_path('resources'));
-                });
-
 
                 Log::channel('queryspy')->info('Slow query detected', [
                     'sql' => $query->sql,
                     'bindings' => $query->bindings,
                     'time_ms' => $query->time,
-                    'source' => $source ? [
-                        'file' => str_replace(base_path() . '/', '', $source['file']),
-                        'line' => $source['line'] ?? null,
-                    ] : null,
+                    'source' => $source,
                 ]);
 
                 QuerySpyEntry::create([
                     'sql' => $query->sql,
-                    'bindings' => json_encode($query->bindings),
+                    'bindings' => $query->bindings,
                     'time_ms' => $query->time,
+                    'type' => 'slow',
                     'source_file' => $source['file'] ?? null,
                     'source_line' => $source['line'] ?? null,
                 ]);
-
-
             }
+        });
+
+        // When the request (or command) finishes, persist any query shapes
+        // that repeated often enough to look like an N+1 problem.
+        $this->app->terminating(function () {
+            if (!QuerySpy::isEnabled() || !config('queryspy.n_plus_one.enabled', true)) {
+                return;
+            }
+
+            app(NPlusOneDetector::class)->storeDetectedNPlusOneQueries(
+                (int) config('queryspy.n_plus_one.threshold', 5)
+            );
         });
 
 
@@ -96,11 +116,56 @@ class QuerySpyServiceProvider extends ServiceProvider
 
     }
 
+    /**
+     * Find the first application frame (routes/app/resources) that issued
+     * the query, as a path relative to the project root, plus its line.
+     *
+     * @return array{file: string, line: int|null}|null
+     */
+    protected function resolveSource(): ?array
+    {
+        $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+
+        $isRelationQuery = false;
+
+        foreach ($backtrace as $frame) {
+            if (($frame['function'] ?? null) === 'getRelationshipFromMethod') {
+                $isRelationQuery = true;
+                break;
+            }
+        }
+
+        $frame = collect($backtrace)->first(function ($trace) {
+            if (!isset($trace['file'])) {
+                return false;
+            }
+
+            $file = $trace['file'];
+
+            return str_starts_with($file, base_path('routes')) ||
+                str_starts_with($file, base_path('app')) ||
+                str_starts_with($file, base_path('resources'));
+        });
+
+        if (!$frame) {
+            return ['is_relation_query' => $isRelationQuery];
+        }
+
+        return [
+            'file' => str_replace(base_path() . '/', '', $frame['file']),
+            'line' => $frame['line'] ?? null,
+            'is_relation_query' => $isRelationQuery,
+        ];
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(
             __DIR__ . '/../config/queryspy.php', 'queryspy'
         );
 
+        // Shared across the request so the listener and the terminating
+        // callback operate on the same tally of queries.
+        $this->app->singleton(NPlusOneDetector::class);
     }
 }
