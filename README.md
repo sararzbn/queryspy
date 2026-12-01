@@ -73,10 +73,11 @@ php artisan migrate
 
 ### Dashboard
 
-Open the dashboard in your browser:
+Append `/queryspy` to your application's base URL to open the dashboard. For
+example, if your application runs at `https://my-app.test`, visit:
 
 ```
-http://localhost:8000/queryspy
+https://my-app.test/queryspy
 ```
 
 Search by SQL or source, filter by minimum execution time or query type, and
