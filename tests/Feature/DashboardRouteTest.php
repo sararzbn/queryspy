@@ -11,6 +11,24 @@ class DashboardRouteTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Test]
+    public function it_filters_entries_by_type()
+    {
+        QuerySpyEntry::create(['sql' => 'select slow_example', 'bindings' => [], 'time_ms' => 100, 'type' => 'slow']);
+        QuerySpyEntry::create(['sql' => 'select n_plus_one_example', 'bindings' => [], 'time_ms' => 100, 'type' => 'n_plus_one']);
+
+        $this->get('/queryspy?type=n_plus_one')
+            ->assertOk()
+            ->assertSee('n_plus_one_example')
+            ->assertDontSee('slow_example')
+            ->assertSee('value="n_plus_one" selected', false);
+
+        $this->get('/queryspy?type=slow')
+            ->assertOk()
+            ->assertSee('slow_example')
+            ->assertDontSee('n_plus_one_example');
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

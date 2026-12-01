@@ -29,6 +29,7 @@ class DashboardController extends Controller
         $search = request('search');
         $minTime = request('min_time');
         $sourceFilter = request('source');
+        $type = request('type');
 
         $query = QuerySpyEntry::query()->orderByDesc('created_at');
 
@@ -42,6 +43,10 @@ class DashboardController extends Controller
 
         if ($sourceFilter) {
             $query->where('source_file', 'like', "%$sourceFilter%");
+        }
+
+        if (in_array($type, ['slow', 'n_plus_one'], true)) {
+            $query->where('type', $type);
         }
 
         $entries = $query->paginate(20)->withQueryString();
@@ -63,6 +68,7 @@ class DashboardController extends Controller
             'search' => $search,
             'minTime' => $minTime,
             'sourceFilter' => $sourceFilter,
+            'type' => $type,
         ]);
     }
 
