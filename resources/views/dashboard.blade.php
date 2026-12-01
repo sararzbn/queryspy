@@ -38,6 +38,7 @@
             @endforeach
             </tbody>
         </table>
+        {{ $entries->links() }}
     @else
         <p>No slow queries found.</p>
     @endif

@@ -18,6 +18,26 @@ class DashboardRouteTest extends TestCase
     }
 
     #[Test]
+    public function it_paginates_results_and_preserves_filters()
+    {
+        for ($i = 1; $i <= 21; $i++) {
+            QuerySpyEntry::create([
+                'sql' => "select matching_query_{$i}",
+                'bindings' => [],
+                'time_ms' => 100,
+            ]);
+        }
+
+        $firstPage = $this->get('/queryspy?search=matching_query');
+        $firstPage->assertOk()->assertSee('page=2', false)->assertSee('search=matching_query', false);
+        $this->assertCount(20, $firstPage->viewData('entries'));
+
+        $secondPage = $this->get('/queryspy?search=matching_query&page=2');
+        $secondPage->assertOk();
+        $this->assertCount(1, $secondPage->viewData('entries'));
+    }
+
+    #[Test]
     public function dashboard_requires_explicit_access_outside_local()
     {
         $this->app['env'] = 'production';

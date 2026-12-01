@@ -44,7 +44,8 @@ class DashboardController extends Controller
             $query->where('source_file', 'like', "%$sourceFilter%");
         }
 
-        $entries = $query->get()->map(function ($entry) {
+        $entries = $query->paginate(20)->withQueryString();
+        $entries->getCollection()->transform(function ($entry) {
             return [
                 'sql' => $entry->sql,
                 'type' => $entry->type,
