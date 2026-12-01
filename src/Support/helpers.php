@@ -21,7 +21,10 @@ class helpers
             $suggestions[] = 'Consider adding a WHERE clause';
         }
 
-        if (!str_contains($normalized, 'limit')) {
+        // A plain COUNT query returns one row, so LIMIT does not reduce its result size.
+        $isCountQuery = preg_match('/^\s*select\s+count\s*\(/i', $sql) === 1;
+
+        if (!$isCountQuery && !str_contains($normalized, 'limit')) {
             $suggestions[] = 'Consider using LIMIT to reduce result size';
         }
 
