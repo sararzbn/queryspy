@@ -9,6 +9,7 @@
 ## 🚀 Features
 
 - Logs all slow database queries
+- Detects possible N+1 queries caused by repeated Eloquent relationship loading
 - Clean dashboard with filters and search
 - Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
 - CLI commands to export or clear query logs
@@ -37,12 +38,16 @@ This creates `config/queryspy.php` with the following options:
 | `enabled` | `true` | Master switch. Set `QUERYSPY_ENABLED=false` in `.env` to disable capturing entirely. |
 | `environments` | `['local', 'staging']` | Only capture queries in these environments. An empty array `[]` means capture everywhere. |
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
+| `n_plus_one.enabled` | `true` | Enable detection of possible N+1 queries. Override with `QUERYSPY_N_PLUS_ONE`. |
+| `n_plus_one.threshold` | `5` | Flag an Eloquent relationship query repeated at least this many times in one request. Override with `QUERYSPY_N_PLUS_ONE_THRESHOLD`. |
 
 You can also configure these via `.env`:
 
 ```
 QUERYSPY_ENABLED=true
 QUERYSPY_THRESHOLD=300
+QUERYSPY_N_PLUS_ONE=true
+QUERYSPY_N_PLUS_ONE_THRESHOLD=5
 ```
 
 > **⚠️ Upgrade note (v1.2):** QuerySpy now only captures queries in the
@@ -126,7 +131,6 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
-- [ ] N+1 query detection (flag repeated query shapes within a single request)
 - [ ] Tag queries with request / route / user context
 
 ## 👩‍💻 Author
