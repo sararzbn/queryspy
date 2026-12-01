@@ -35,8 +35,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-          composer update --prefer-dist --no-progress --no-interaction
+          composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          if [ "${{ matrix.laravel }}" = "11.x" ]; then
+            # Laravel 11 has known advisories; allow it only in this test job.
+            composer update --prefer-dist --no-progress --no-interaction --no-blocking
+          else
+            composer update --prefer-dist --no-progress --no-interaction
+          fi
 
       - name: Run test suite
         run: vendor/bin/phpunit
