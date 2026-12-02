@@ -141,6 +141,7 @@ class DashboardRouteTest extends TestCase
         $response->assertSee('Query activity');
         $response->assertSee('SELECT * FROM users');
         $response->assertSee('ORDER BY');
+        $response->assertSee('Copy SQL');
         $response->assertSee('2026-01-15 10:30:00');
         $response->assertSee('/orders/123');
     }

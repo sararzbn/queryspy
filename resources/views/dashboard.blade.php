@@ -50,7 +50,11 @@
                         @endif
                     </td>
                     <td class="date">{{ $entry['created_at'] }}</td>
-                    <td class="sql-cell"><code>{{ $entry['sql'] }}</code></td>
+                    <td class="sql-cell">
+                        <code>{{ $entry['sql'] }}</code>
+                        <button type="button" class="copy-sql" aria-label="Copy SQL" hidden>Copy SQL</button>
+                        <span class="copy-status" role="status" aria-live="polite"></span>
+                    </td>
                     <td>
                         @if ($entry['type'] === 'n_plus_one')
                             <span class="badge n-plus-one">Possible N+1</span>
@@ -71,4 +75,25 @@
         <div class="empty"><strong>No queries found</strong><p>Try adjusting your filters, or check back after queries are recorded.</p></div>
     @endif
     </section>
+    <script>
+        document.querySelectorAll('.copy-sql').forEach((button) => {
+            button.hidden = false;
+            button.addEventListener('click', async () => {
+                const cell = button.closest('.sql-cell');
+                const status = cell.querySelector('.copy-status');
+
+                if (!navigator.clipboard || !window.isSecureContext) {
+                    status.textContent = 'Copy unavailable. Select the SQL to copy it.';
+                    return;
+                }
+
+                try {
+                    await navigator.clipboard.writeText(cell.querySelector('code').textContent);
+                    status.textContent = 'Copied!';
+                } catch (error) {
+                    status.textContent = 'Copy failed. Select the SQL to copy it.';
+                }
+            });
+        });
+    </script>
 @endsection
