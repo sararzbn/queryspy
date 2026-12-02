@@ -31,6 +31,7 @@ class DashboardController extends Controller
         $minTime = request('min_time');
         $sourceFilter = request('source');
         $type = request('type');
+        $sort = request('sort') === 'slowest' ? 'slowest' : 'newest';
         $dates = request()->validate([
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
@@ -68,9 +69,13 @@ class DashboardController extends Controller
         // slow SQL from the same request and source location.
         $query->selectRaw('MIN(id) as id, sql, type, request_id, source_file, source_line, route, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at')
             ->groupBy('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
-            ->groupByRaw("CASE WHEN request_id IS NULL OR type <> 'slow' THEN id ELSE NULL END")
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+            ->groupByRaw("CASE WHEN request_id IS NULL OR type <> 'slow' THEN id ELSE NULL END");
+
+        if ($sort === 'slowest') {
+            $query->orderByRaw('MAX(time_ms) DESC');
+        }
+
+        $query->orderByDesc('created_at')->orderByDesc('id');
 
         $entries = $query->paginate(20)->withQueryString();
         $entries->getCollection()->transform(function ($entry) {
@@ -95,6 +100,7 @@ class DashboardController extends Controller
             'minTime' => $minTime,
             'sourceFilter' => $sourceFilter,
             'type' => $type,
+            'sort' => $sort,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
         ]);

@@ -12,6 +12,50 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_sorts_by_highest_displayed_time_and_keeps_sorting_across_pages()
+    {
+        for ($i = 1; $i <= 21; $i++) {
+            QuerySpyEntry::create(['sql' => "select sort_test_{$i}", 'bindings' => [], 'time_ms' => $i * 100]);
+        }
+
+        $firstPage = $this->get('/queryspy?search=sort_test&sort=slowest');
+        $firstPage->assertOk()->assertSee('value="slowest" selected', false)
+            ->assertSee('sort=slowest', false)->assertSee('search=sort_test', false);
+        $this->assertSame('select sort_test_21', $firstPage->viewData('entries')->first()['sql']);
+        $secondPage = $this->get('/queryspy?search=sort_test&sort=slowest&page=2')->assertOk();
+        $this->assertSame('select sort_test_1', $secondPage->viewData('entries')->first()['sql']);
+    }
+
+    #[Test]
+    public function it_defaults_to_newest_for_unknown_sort_values()
+    {
+        $older = QuerySpyEntry::create(['sql' => 'select older', 'bindings' => [], 'time_ms' => 999]);
+        $older->created_at = '2026-01-01 10:00:00';
+        $older->save();
+        $newer = QuerySpyEntry::create(['sql' => 'select newer', 'bindings' => [], 'time_ms' => 100]);
+        $newer->created_at = '2026-01-02 10:00:00';
+        $newer->save();
+
+        foreach (['/queryspy', '/queryspy?sort=unexpected'] as $url) {
+            $response = $this->get($url)->assertOk();
+            $this->assertSame('select newer', $response->viewData('entries')->first()['sql']);
+        }
+    }
+
+    #[Test]
+    public function it_sorts_groups_by_their_slowest_execution_not_their_combined_time()
+    {
+        $base = ['sql' => 'select grouped', 'bindings' => [], 'type' => 'slow', 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111'];
+        QuerySpyEntry::create($base + ['time_ms' => 400]);
+        QuerySpyEntry::create($base + ['time_ms' => 400]);
+        QuerySpyEntry::create(['sql' => 'select individual', 'bindings' => [], 'time_ms' => 500, 'type' => 'slow']);
+        QuerySpyEntry::create(['sql' => 'select n_plus_one', 'bindings' => [], 'time_ms' => 600, 'type' => 'n_plus_one', 'occurrences' => 10]);
+
+        $entries = $this->get('/queryspy?sort=slowest')->assertOk()->viewData('entries');
+        $this->assertSame(['select n_plus_one', 'select individual', 'select grouped'], $entries->getCollection()->pluck('sql')->all());
+    }
+
+    #[Test]
     public function it_filters_dates_inclusively_and_supports_open_ended_ranges()
     {
         foreach (['2026-04-09 23:59:59', '2026-04-10 00:00:00', '2026-04-11 23:59:59', '2026-04-12 00:00:00'] as $index => $date) {

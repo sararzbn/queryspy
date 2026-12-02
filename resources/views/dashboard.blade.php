@@ -2,7 +2,7 @@
 
 @section('content')
     <section class="panel" aria-labelledby="queries-heading">
-    <div class="panel-heading"><div><h2 id="queries-heading">Recorded queries</h2><p>Repetitions count recorded slow queries or detected N+1 occurrences within one request.</p></div><span class="count">{{ $entries->total() }} results</span></div>
+    <div class="panel-heading"><div><h2 id="queries-heading">Recorded queries</h2><p>Repetitions count recorded slow queries or detected N+1 occurrences within one request. Sorting by time uses the slowest execution for slow queries and total time for N+1.</p></div><span class="count">{{ $entries->total() }} results</span></div>
     <form method="GET" class="filters">
         <label class="filter-field">SQL <input type="text" name="search" placeholder="Search SQL..." value="{{ $search ?? '' }}" /></label>
         <label class="filter-field">Source <input type="text" name="source" placeholder="Filter by source..." value="{{ $sourceFilter ?? '' }}" /></label>
@@ -11,6 +11,10 @@
             <option value="">All types</option>
             <option value="slow" @selected($type === 'slow')>Slow query</option>
             <option value="n_plus_one" @selected($type === 'n_plus_one')>Possible N+1</option>
+        </select></label>
+        <label class="filter-field">Sort by <select name="sort">
+            <option value="newest" @selected($sort === 'newest')>Newest first</option>
+            <option value="slowest" @selected($sort === 'slowest')>Highest displayed time</option>
         </select></label>
         <label class="filter-field">From <input type="date" name="date_from" value="{{ old('date_from', $dateFrom ?? '') }}" /></label>
         <label class="filter-field">To <input type="date" name="date_to" value="{{ old('date_to', $dateTo ?? '') }}" /></label>
