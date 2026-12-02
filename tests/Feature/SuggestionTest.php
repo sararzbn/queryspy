@@ -36,8 +36,20 @@ class SuggestionTest extends TestCase
     public function it_warns_when_update_or_delete_has_no_where_clause()
     {
         foreach (['UPDATE orders SET status = ?', 'DELETE FROM orders'] as $sql) {
-            $this->assertStringContainsString('WHERE', helpers::getSuggestionForQuery($sql));
+            $this->assertStringContainsString('this query may affect every row', helpers::getSuggestionForQuery($sql));
         }
+    }
+
+    #[Test]
+    public function it_does_not_suggest_where_for_an_insert()
+    {
+        $this->assertStringNotContainsString('WHERE', helpers::getSuggestionForQuery('INSERT INTO orders (status) VALUES (?)'));
+    }
+
+    #[Test]
+    public function it_still_suggests_where_for_a_select_without_one()
+    {
+        $this->assertStringContainsString('Consider adding a WHERE clause', helpers::getSuggestionForQuery('SELECT id FROM orders'));
     }
 
     #[Test]

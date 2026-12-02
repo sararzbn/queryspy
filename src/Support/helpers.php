@@ -12,18 +12,23 @@ class helpers
     {
         $normalized = strtolower($sql);
         $suggestions = [];
+        $isSelectQuery = preg_match('/^\s*select\b/i', $sql) === 1;
+        $isUpdateOrDelete = preg_match('/^\s*(update|delete)\b/i', $sql) === 1;
 
         if (str_contains($normalized, 'select *')) {
             $suggestions[] = 'Avoid SELECT *; specify columns';
         }
 
         if (!str_contains($normalized, 'where')) {
-            $suggestions[] = 'Consider adding a WHERE clause';
+            if ($isUpdateOrDelete) {
+                $suggestions[] = 'No WHERE clause: this query may affect every row';
+            } elseif ($isSelectQuery) {
+                $suggestions[] = 'Consider adding a WHERE clause';
+            }
         }
 
         // A plain COUNT query returns one row, so LIMIT does not reduce its result size.
         $isCountQuery = preg_match('/^\s*select\s+count\s*\(/i', $sql) === 1;
-        $isSelectQuery = preg_match('/^\s*select\b/i', $sql) === 1;
 
         if ($isSelectQuery && !$isCountQuery && !str_contains($normalized, 'limit')) {
             $suggestions[] = 'Consider using LIMIT to reduce result size';
