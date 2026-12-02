@@ -3,6 +3,7 @@
 namespace QuerySpy\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use QuerySpy\Models\QuerySpyEntry;
 
 class QuerySpySeeder extends Seeder
@@ -58,6 +59,20 @@ class QuerySpySeeder extends Seeder
             'route' => '/orders/123',
         ]);
 
-        $this->command?->info("Seeded {$count} fake slow queries and one possible N+1 into query_spy_entries.");
+        $requestId = (string) Str::uuid();
+        for ($i = 0; $i < 10; $i++) {
+            QuerySpyEntry::create([
+                'sql' => 'select * from orders where id = ?',
+                'bindings' => ['[REDACTED]'],
+                'time_ms' => 350 + $i * 10,
+                'type' => 'slow',
+                'source_file' => 'app/Http/Controllers/OrderController.php',
+                'source_line' => 45,
+                'route' => '/orders',
+                'request_id' => $requestId,
+            ]);
+        }
+
+        $this->command?->info("Seeded {$count} slow queries, one N+1, and 10 repeated slow queries.");
     }
 }

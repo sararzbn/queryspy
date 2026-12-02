@@ -22,7 +22,7 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        if (!Schema::hasTable('query_spy_entries')) {
+        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
             return view('queryspy::dashboard-not-ready');
         }
 
@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $sourceFilter = request('source');
         $type = request('type');
 
-        $query = QuerySpyEntry::query()->orderByDesc('created_at');
+        $query = QuerySpyEntry::query();
 
         if ($search) {
             $query->where('sql', 'like', "%$search%");
@@ -49,6 +49,14 @@ class DashboardController extends Controller
             $query->where('type', $type);
         }
 
+        // Keep legacy entries and N+1 summaries separate; group only identical
+        // slow SQL from the same request and source location.
+        $query->selectRaw('MIN(id) as id, sql, type, request_id, source_file, source_line, route, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at')
+            ->groupBy('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
+            ->groupByRaw("CASE WHEN request_id IS NULL OR type <> 'slow' THEN id ELSE NULL END")
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
         $entries = $query->paginate(20)->withQueryString();
         $entries->getCollection()->transform(function ($entry) {
             return [
@@ -56,6 +64,8 @@ class DashboardController extends Controller
                 'type' => $entry->type,
                 'occurrences' => $entry->occurrences,
                 'time' => round($entry->time_ms, 2),
+                'total_time' => round($entry->total_time_ms, 2),
+                'repetitions' => $entry->repetitions,
                 'created_at' => $entry->created_at?->format('Y-m-d H:i:s') ?? 'unknown',
                 'source' => $entry->source_file ?? 'unknown',
                 'line' => $entry->source_line,

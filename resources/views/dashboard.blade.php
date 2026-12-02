@@ -32,14 +32,16 @@
             <tbody>
             @foreach ($entries as $entry)
                 <tr>
-                    <td class="duration">{{ $entry['time'] }} ms</td>
+                    <td class="duration">{{ $entry['time'] }} ms @if($entry['type'] === 'n_plus_one')<br><small>Total</small>@elseif($entry['repetitions'] > 1)<br><small>Slowest · Total: {{ $entry['total_time'] }} ms</small>@endif</td>
                     <td class="date">{{ $entry['created_at'] }}</td>
                     <td class="sql-cell"><code>{{ $entry['sql'] }}</code></td>
                     <td>
                         @if ($entry['type'] === 'n_plus_one')
                             <span class="badge n-plus-one">Possible N+1 — {{ $entry['occurrences'] }} occurrences</span>
                         @else
-                            <span class="badge">Slow query</span>
+                            <span class="badge">Slow query
+                                @if($entry['repetitions'] > 1) — {{ $entry['repetitions'] }} times in this request @endif
+                            </span>
                         @endif
                     </td>
                     <td>{{ $entry['route'] ?? '—' }}</td>

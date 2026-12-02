@@ -16,6 +16,7 @@ Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
 - Detects possible N+1 queries caused by repeated Eloquent relationship loading
 - Dark dashboard with search, filters, and pagination
 - Records request paths for slow queries and possible N+1 issues
+- Groups identical slow queries from the same request and source, showing their count and total time
 - Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
 - CLI commands to export or clear query logs
 - Works out of the box with zero config
@@ -94,6 +95,11 @@ by default, or in full when the setting is enabled.
 Paths themselves may also contain sensitive information. Run `php artisan migrate`
 after upgrading to add the column.
 
+Repeated slow queries with identical SQL and the same source location are grouped
+within a single web request. The count includes recorded slow queries only; faster
+queries are not counted. N+1 summaries and entries recorded before this feature
+remain separate. SQL with different literal values is not grouped automatically.
+
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
 in `AppServiceProvider::boot()`:
@@ -119,7 +125,8 @@ Run it with:
 php artisan db:seed --class="QuerySpy\Database\Seeders\QuerySpySeeder"
 ```
 
-This inserts 40 sample slow queries and one possible N+1 entry. Use `php artisan queryspy:clear` to wipe them again.
+This inserts 40 sample slow queries, one possible N+1 entry, and 10 repeated
+slow queries from one request. Use `php artisan queryspy:clear` to wipe them again.
 
 > **Note:** The seeder namespace is registered in the package's `composer.json`
 > autoload. If you change the package's `composer.json`, run
@@ -165,7 +172,7 @@ Schedule::command('queryspy:prune')->daily();
 
 - [x] Show request paths for recorded queries
 - [ ] Improve optimization suggestions and reduce false positives
-- [ ] Group similar queries to make repeated patterns easier to spot
+- [x] Group identical slow queries within a request
 
 ## 👩‍💻 Author
 

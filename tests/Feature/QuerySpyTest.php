@@ -16,6 +16,27 @@ class QuerySpyTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_assigns_the_same_request_id_within_a_request_and_a_new_one_for_the_next_request()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1]);
+        Log::shouldReceive('channel')->times(4)->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->times(4);
+        Route::get('/request-id-test', function () {
+            event(new QueryExecuted('select ? as value', [1], 100, DB::connection()));
+            event(new QueryExecuted('select ? as value', [2], 100, DB::connection()));
+            return 'OK';
+        });
+
+        $this->get('/request-id-test')->assertOk();
+        $this->get('/request-id-test')->assertOk();
+        $ids = QuerySpyEntry::orderBy('id')->pluck('request_id');
+        $this->assertNotNull($ids[0]);
+        $this->assertSame($ids[0], $ids[1]);
+        $this->assertSame($ids[2], $ids[3]);
+        $this->assertNotSame($ids[0], $ids[2]);
+    }
+
+    #[Test]
     public function it_can_record_the_full_query_string_when_enabled()
     {
         config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.record_query_string_values' => true]);

@@ -30,7 +30,7 @@ class NPlusOneDetector
     /**
      * Record a single executed query.
      */
-    public function collectQuery(string $sql, float $timeMs, ?string $sourceFile = null, ?int $sourceLine = null, bool $isRelationQuery = false, ?string $route = null): void
+    public function collectQuery(string $sql, float $timeMs, ?string $sourceFile = null, ?int $sourceLine = null, bool $isRelationQuery = false, ?string $route = null, ?string $requestId = null): void
     {
         if ($this->storing) {
             return;
@@ -40,7 +40,7 @@ class NPlusOneDetector
             return;
         }
 
-        $key = json_encode([$sql, $sourceFile, $sourceLine, $route], JSON_THROW_ON_ERROR);
+        $key = json_encode([$sql, $sourceFile, $sourceLine, $route, $requestId], JSON_THROW_ON_ERROR);
 
         if (!isset($this->queries[$key])) {
             $this->queries[$key] = [
@@ -50,6 +50,7 @@ class NPlusOneDetector
                 'source_file' => $sourceFile,
                 'source_line' => $sourceLine,
                 'route'       => $route,
+                'request_id'  => $requestId,
             ];
         }
 
@@ -63,7 +64,7 @@ class NPlusOneDetector
      */
     public function storeDetectedNPlusOneQueries(int $threshold): void
     {
-        if (empty($this->queries) || !Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'route')) {
+        if (empty($this->queries) || !Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'route') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
             $this->queries = [];
 
             return;
@@ -87,6 +88,7 @@ class NPlusOneDetector
                     'source_file' => $entry['source_file'],
                     'source_line' => $entry['source_line'],
                     'route'       => $entry['route'],
+                    'request_id'  => $entry['request_id'],
                 ]);
             }
         } finally {

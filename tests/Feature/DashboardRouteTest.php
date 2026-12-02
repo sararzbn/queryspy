@@ -12,6 +12,20 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_groups_only_matching_slow_queries_in_the_same_request()
+    {
+        $base = ['sql' => 'select * from orders where id = ?', 'bindings' => [], 'type' => 'slow', 'route' => '/orders', 'source_file' => 'app/Orders.php', 'source_line' => 10];
+        QuerySpyEntry::create($base + ['time_ms' => 400, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']);
+        QuerySpyEntry::create($base + ['time_ms' => 600, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']);
+        QuerySpyEntry::create($base + ['time_ms' => 700, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c222']);
+        QuerySpyEntry::create($base + ['time_ms' => 800]);
+        QuerySpyEntry::create($base + ['time_ms' => 900]);
+
+        $response = $this->get('/queryspy')->assertOk()->assertSee('2 times in this request')->assertSee('Total: 1000 ms')->assertDontSee('@if');
+        $this->assertCount(4, $response->viewData('entries'));
+    }
+
+    #[Test]
     public function it_filters_entries_by_type()
     {
         QuerySpyEntry::create(['sql' => 'select slow_example', 'bindings' => [], 'time_ms' => 100, 'type' => 'slow']);
