@@ -21,7 +21,7 @@ class DashboardRouteTest extends TestCase
         QuerySpyEntry::create($base + ['time_ms' => 800]);
         QuerySpyEntry::create($base + ['time_ms' => 900]);
 
-        $response = $this->get('/queryspy')->assertOk()->assertSee('2 times in this request')->assertSee('Total: 1000 ms')->assertDontSee('@if');
+        $response = $this->get('/queryspy')->assertOk()->assertSee('Repetitions')->assertSee('Slowest: 600 ms')->assertSee('Total: 1000 ms')->assertDontSee('@if');
         $this->assertCount(4, $response->viewData('entries'));
     }
 
@@ -93,7 +93,7 @@ class DashboardRouteTest extends TestCase
         $this->get('/queryspy')
             ->assertOk()
             ->assertSee('Possible N+1')
-            ->assertSee('15 occurrences');
+            ->assertSee('15');
     }
 
     #[Test]

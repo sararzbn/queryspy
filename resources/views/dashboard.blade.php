@@ -2,7 +2,7 @@
 
 @section('content')
     <section class="panel" aria-labelledby="queries-heading">
-    <div class="panel-heading"><div><h2 id="queries-heading">Recorded queries</h2><p>Filter and inspect queries that need your attention.</p></div><span class="count">{{ $entries->total() }} results</span></div>
+    <div class="panel-heading"><div><h2 id="queries-heading">Recorded queries</h2><p>Repetitions count recorded slow queries or detected N+1 occurrences within one request.</p></div><span class="count">{{ $entries->total() }} results</span></div>
     <form method="GET" class="filters">
         <label class="filter-field">SQL <input type="text" name="search" placeholder="Search SQL..." value="{{ $search ?? '' }}" /></label>
         <label class="filter-field">Source <input type="text" name="source" placeholder="Filter by source..." value="{{ $sourceFilter ?? '' }}" /></label>
@@ -24,6 +24,7 @@
                 <th>Recorded at</th>
                 <th>SQL</th>
                 <th>Type</th>
+                <th>Repetitions</th>
                 <th>Route</th>
                 <th>Source</th>
                 <th>Suggestion</th>
@@ -32,18 +33,25 @@
             <tbody>
             @foreach ($entries as $entry)
                 <tr>
-                    <td class="duration">{{ $entry['time'] }} ms @if($entry['type'] === 'n_plus_one')<br><small>Total</small>@elseif($entry['repetitions'] > 1)<br><small>Slowest · Total: {{ $entry['total_time'] }} ms</small>@endif</td>
+                    <td class="duration">
+                        @if ($entry['type'] === 'n_plus_one')
+                            Total: {{ $entry['time'] }} ms
+                        @elseif ($entry['repetitions'] > 1)
+                            Slowest: {{ $entry['time'] }} ms<br><small>Total: {{ $entry['total_time'] }} ms</small>
+                        @else
+                            {{ $entry['time'] }} ms
+                        @endif
+                    </td>
                     <td class="date">{{ $entry['created_at'] }}</td>
                     <td class="sql-cell"><code>{{ $entry['sql'] }}</code></td>
                     <td>
                         @if ($entry['type'] === 'n_plus_one')
-                            <span class="badge n-plus-one">Possible N+1 — {{ $entry['occurrences'] }} occurrences</span>
+                            <span class="badge n-plus-one">Possible N+1</span>
                         @else
-                            <span class="badge">Slow query
-                                @if($entry['repetitions'] > 1) — {{ $entry['repetitions'] }} times in this request @endif
-                            </span>
+                            <span class="badge">Slow query</span>
                         @endif
                     </td>
+                    <td>{{ $entry['type'] === 'n_plus_one' ? ($entry['occurrences'] ?? '—') : $entry['repetitions'] }}</td>
                     <td>{{ $entry['route'] ?? '—' }}</td>
                     <td>{{ $entry['source'] }}@if($entry['line']):{{ $entry['line'] }}@endif</td>
                     <td class="suggestion">{{ $entry['suggestion'] }}</td>

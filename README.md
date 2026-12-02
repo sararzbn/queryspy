@@ -99,6 +99,9 @@ Repeated slow queries with identical SQL and the same source location are groupe
 within a single web request. The count includes recorded slow queries only; faster
 queries are not counted. N+1 summaries and entries recorded before this feature
 remain separate. SQL with different literal values is not grouped automatically.
+The **Repetitions** column shows the count. For a group of slow queries, **Slowest**
+is the longest individual execution and **Total** is the sum of recorded execution
+times. For an N+1 summary, **Total** is the combined time of its detected executions.
 
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
