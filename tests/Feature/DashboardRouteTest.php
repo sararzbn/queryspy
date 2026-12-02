@@ -12,6 +12,28 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_shows_only_matching_individual_executions_and_keeps_filters()
+    {
+        $base = ['sql' => 'select * from orders where id = ?', 'bindings' => [], 'type' => 'slow', 'route' => '/orders', 'source_file' => 'app/Orders.php', 'source_line' => 10];
+        $first = QuerySpyEntry::create($base + ['time_ms' => 400, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']);
+        QuerySpyEntry::create($base + ['time_ms' => 600, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']);
+        QuerySpyEntry::create($base + ['time_ms' => 900, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c222']);
+        QuerySpyEntry::create(array_merge($base, ['time_ms' => 800, 'source_line' => 20, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']));
+
+        $this->get('/queryspy')->assertOk()->assertSee('View executions')->assertSee('/queryspy/entries/' . $first->id);
+        $this->get('/queryspy/entries/' . $first->id)->assertOk()->assertSee('400 ms')->assertSee('600 ms')->assertDontSee('900 ms')->assertDontSee('800 ms');
+        $this->get('/queryspy/entries/' . $first->id . '?min_time=500')->assertOk()->assertDontSee('400 ms')->assertSee('600 ms');
+    }
+
+    #[Test]
+    public function execution_details_require_the_same_authorization_as_the_dashboard()
+    {
+        $entry = QuerySpyEntry::create(['sql' => 'select 1', 'bindings' => [], 'time_ms' => 100, 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111']);
+        $this->app['env'] = 'production';
+        $this->get('/queryspy/entries/' . $entry->id)->assertForbidden();
+    }
+
+    #[Test]
     public function it_sorts_by_highest_displayed_time_and_keeps_sorting_across_pages()
     {
         for ($i = 1; $i <= 21; $i++) {

@@ -80,6 +80,7 @@ class DashboardController extends Controller
         $entries = $query->paginate(20)->withQueryString();
         $entries->getCollection()->transform(function ($entry) {
             return [
+                'id' => $entry->id,
                 'sql' => $entry->sql,
                 'type' => $entry->type,
                 'occurrences' => $entry->occurrences,
@@ -103,6 +104,47 @@ class DashboardController extends Controller
             'sort' => $sort,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        if (!app()->environment('local') && !\Illuminate\Support\Facades\Gate::allows('viewQuerySpy')) {
+            abort(403);
+        }
+
+        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
+            return view('queryspy::dashboard-not-ready');
+        }
+
+        $entry = QuerySpyEntry::where('type', 'slow')->whereNotNull('request_id')->findOrFail($id);
+        $dates = request()->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
+
+        $executions = QuerySpyEntry::query()
+            ->where('type', 'slow')
+            ->where('request_id', $entry->request_id)
+            ->where('sql', $entry->sql)
+            ->where('source_file', $entry->source_file)
+            ->where('source_line', $entry->source_line)
+            ->where('route', $entry->route);
+
+        if (request('min_time')) {
+            $executions->where('time_ms', '>=', (float) request('min_time'));
+        }
+        if (!empty($dates['date_from'])) {
+            $executions->where('created_at', '>=', $dates['date_from'] . ' 00:00:00');
+        }
+        if (!empty($dates['date_to'])) {
+            $executions->where('created_at', '<', Carbon::createFromFormat('!Y-m-d', $dates['date_to'])->addDay());
+        }
+
+        return view('queryspy::executions', [
+            'entry' => $entry,
+            'executions' => $executions->orderBy('created_at')->orderBy('id')->paginate(20)->withQueryString(),
+            'dashboardQuery' => request()->except('page'),
         ]);
     }
 

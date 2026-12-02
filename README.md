@@ -90,6 +90,8 @@ browse results 20 at a time. The dashboard also shows when each entry was record
 Both dates are inclusive, and you may enter just a start or end date.
 Sort by newest first or highest displayed time; the latter compares the slowest
 individual execution for slow queries with the total time for N+1 summaries.
+Choose **View executions** on a repeated slow-query group to see each recorded
+execution and its duration; the active minimum-time and date filters still apply.
 It shows the request path, such as `/orders/123`, when available; command-line
 queries have no route. Query strings are hidden by default. To record them in full,
 including potentially sensitive values, set `QUERYSPY_RECORD_QUERY_STRING_VALUES=true`.

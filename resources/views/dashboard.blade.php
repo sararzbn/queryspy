@@ -66,7 +66,12 @@
                             <span class="badge">Slow query</span>
                         @endif
                     </td>
-                    <td>{{ $entry['type'] === 'n_plus_one' ? ($entry['occurrences'] ?? '—') : $entry['repetitions'] }}</td>
+                    <td>
+                        {{ $entry['type'] === 'n_plus_one' ? ($entry['occurrences'] ?? '—') : $entry['repetitions'] }}
+                        @if ($entry['type'] === 'slow' && $entry['repetitions'] > 1)
+                            <br><a class="detail-link" href="{{ route('queryspy.entries.show', array_merge(request()->except('page'), ['id' => $entry['id']])) }}">View executions</a>
+                        @endif
+                    </td>
                     <td>{{ $entry['route'] ?? '—' }}</td>
                     <td>{{ $entry['source'] }}@if($entry['line']):{{ $entry['line'] }}@endif</td>
                     <td class="suggestion">{{ $entry['suggestion'] }}</td>

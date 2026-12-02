@@ -67,6 +67,8 @@
         .copy-sql { display: block; margin: 10px 0 0; padding: 5px 9px; border: 1px solid #40516a; border-radius: 6px; background: #192638; color: #c4d2e2; font-size: 11px; font-weight: 600; }
         .copy-sql[hidden] { display: none; } .copy-sql:hover { background: #263a50; color: #fff; }
         .copy-status { display: block; margin-top: 5px; color: #a7f3d0; font-size: 11px; }
+        .detail-link { display: inline-block; margin-top: 6px; color: #a7f3d0; font-size: 12px; text-decoration: none; } .detail-link:hover { text-decoration: underline; }
+        .detail-sql { margin: 20px 24px; padding: 16px; border: 1px solid #344258; border-radius: 8px; background: #0c1421; }
         .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #3a3023; color: #f0c484; font-size: 11px; font-weight: 700; white-space: nowrap; } .badge.n-plus-one { background: #3b2940; color: #e6b4ed; }
         .pagination { padding: 20px 24px; margin: 0; border-top: 1px solid #283449; color: #94a5b9; } .pagination a, .pagination .page-current, .pagination .page-disabled { border-color: #344258; color: #c5d0df; } .pagination a:hover { background: #25364a; } .pagination .page-current { background: #a7f3d0; border-color: #a7f3d0; color: #10382e; } .pagination .page-disabled { color: #627186; background: transparent; }
         .empty { padding: 56px 24px; text-align: center; border-top: 1px solid #283449; } .empty strong { color: #e3eaf3; } .empty p { margin: 8px 0 0; color: #91a1b5; font-size: 13px; }
