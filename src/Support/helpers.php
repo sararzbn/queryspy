@@ -21,7 +21,7 @@ class helpers
 
         if (!str_contains($normalized, 'where')) {
             if ($isUpdateOrDelete) {
-                $suggestions[] = 'No WHERE clause: this query may affect every row';
+                $suggestions[] = 'This query has no WHERE clause and may affect every row. Add a WHERE clause if you intended to affect only specific rows.';
             } elseif ($isSelectQuery) {
                 $suggestions[] = 'Consider adding a WHERE clause';
             }

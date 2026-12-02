@@ -36,7 +36,7 @@ class SuggestionTest extends TestCase
     public function it_warns_when_update_or_delete_has_no_where_clause()
     {
         foreach (['UPDATE orders SET status = ?', 'DELETE FROM orders'] as $sql) {
-            $this->assertStringContainsString('this query may affect every row', helpers::getSuggestionForQuery($sql));
+            $this->assertStringContainsString('Add a WHERE clause if you intended to affect only specific rows.', helpers::getSuggestionForQuery($sql));
         }
     }
 
