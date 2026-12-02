@@ -23,8 +23,9 @@ class helpers
 
         // A plain COUNT query returns one row, so LIMIT does not reduce its result size.
         $isCountQuery = preg_match('/^\s*select\s+count\s*\(/i', $sql) === 1;
+        $isSelectQuery = preg_match('/^\s*select\b/i', $sql) === 1;
 
-        if (!$isCountQuery && !str_contains($normalized, 'limit')) {
+        if ($isSelectQuery && !$isCountQuery && !str_contains($normalized, 'limit')) {
             $suggestions[] = 'Consider using LIMIT to reduce result size';
         }
 

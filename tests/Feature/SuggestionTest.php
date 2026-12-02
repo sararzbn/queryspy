@@ -25,6 +25,22 @@ class SuggestionTest extends TestCase
     }
 
     #[Test]
+    public function it_does_not_suggest_limit_for_update_or_delete_queries()
+    {
+        foreach (['UPDATE orders SET status = ? WHERE id = ?', 'DELETE FROM orders WHERE id = ?'] as $sql) {
+            $this->assertStringNotContainsString('LIMIT', helpers::getSuggestionForQuery($sql));
+        }
+    }
+
+    #[Test]
+    public function it_warns_when_update_or_delete_has_no_where_clause()
+    {
+        foreach (['UPDATE orders SET status = ?', 'DELETE FROM orders'] as $sql) {
+            $this->assertStringContainsString('WHERE', helpers::getSuggestionForQuery($sql));
+        }
+    }
+
+    #[Test]
     public function it_detects_common_slow_query_patterns()
     {
         $sql = 'SELECT * FROM posts JOIN categories ON posts.cat_id = categories.id JOIN users ON users.id = posts.user_id ORDER BY posts.created_at';
