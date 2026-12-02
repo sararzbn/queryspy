@@ -12,6 +12,30 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_filters_dates_inclusively_and_supports_open_ended_ranges()
+    {
+        foreach (['2026-04-09 23:59:59', '2026-04-10 00:00:00', '2026-04-11 23:59:59', '2026-04-12 00:00:00'] as $index => $date) {
+            $entry = QuerySpyEntry::create(['sql' => "select date_test_{$index}", 'bindings' => [], 'time_ms' => 100]);
+            $entry->created_at = $date;
+            $entry->save();
+        }
+
+        $this->get('/queryspy?date_from=2026-04-10&date_to=2026-04-11')
+            ->assertOk()->assertDontSee('date_test_0')->assertSee('date_test_1')->assertSee('date_test_2')->assertDontSee('date_test_3')
+            ->assertSee('value="2026-04-10"', false)->assertSee('value="2026-04-11"', false);
+
+        $this->get('/queryspy?date_to=2026-04-10')->assertOk()->assertSee('date_test_0')->assertSee('date_test_1')->assertDontSee('date_test_2');
+        $this->get('/queryspy?date_from=2026-04-11')->assertOk()->assertDontSee('date_test_1')->assertSee('date_test_2')->assertSee('date_test_3');
+    }
+
+    #[Test]
+    public function it_rejects_invalid_or_reversed_date_ranges()
+    {
+        $this->get('/queryspy?date_from=2026-02-30')->assertSessionHasErrors('date_from');
+        $this->get('/queryspy?date_from=2026-04-11&date_to=2026-04-10')->assertSessionHasErrors('date_to');
+    }
+
+    #[Test]
     public function it_groups_only_matching_slow_queries_in_the_same_request()
     {
         $base = ['sql' => 'select * from orders where id = ?', 'bindings' => [], 'type' => 'slow', 'route' => '/orders', 'source_file' => 'app/Orders.php', 'source_line' => 10];
@@ -60,8 +84,8 @@ class DashboardRouteTest extends TestCase
             ]);
         }
 
-        $firstPage = $this->get('/queryspy?search=matching_query');
-        $firstPage->assertOk()->assertSee('page=2', false)->assertSee('search=matching_query', false);
+        $firstPage = $this->get('/queryspy?search=matching_query&date_from=2020-01-01');
+        $firstPage->assertOk()->assertSee('page=2', false)->assertSee('search=matching_query', false)->assertSee('date_from=2020-01-01', false);
         $this->assertCount(20, $firstPage->viewData('entries'));
 
         $secondPage = $this->get('/queryspy?search=matching_query&page=2');

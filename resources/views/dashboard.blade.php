@@ -12,9 +12,16 @@
             <option value="slow" @selected($type === 'slow')>Slow query</option>
             <option value="n_plus_one" @selected($type === 'n_plus_one')>Possible N+1</option>
         </select></label>
+        <label class="filter-field">From <input type="date" name="date_from" value="{{ old('date_from', $dateFrom ?? '') }}" /></label>
+        <label class="filter-field">To <input type="date" name="date_to" value="{{ old('date_to', $dateTo ?? '') }}" /></label>
         <button type="submit">Filter</button>
         <a class="reset-link" href="{{ url()->current() }}">Reset</a>
     </form>
+    @if ($errors->has('date_from') || $errors->has('date_to'))
+        <div role="alert" style="padding: 0 24px 20px; color: #fca5a5; font-size: 13px;">
+            Please choose valid dates, with the end date on or after the start date.
+        </div>
+    @endif
 
     @if (count($entries))
         <div class="table-wrap"><table>

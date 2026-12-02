@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use QuerySpy\Models\QuerySpyEntry;
 use QuerySpy\Support\helpers;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -30,6 +31,12 @@ class DashboardController extends Controller
         $minTime = request('min_time');
         $sourceFilter = request('source');
         $type = request('type');
+        $dates = request()->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+        ]);
+        $dateFrom = $dates['date_from'] ?? null;
+        $dateTo = $dates['date_to'] ?? null;
 
         $query = QuerySpyEntry::query();
 
@@ -47,6 +54,14 @@ class DashboardController extends Controller
 
         if (in_array($type, ['slow', 'n_plus_one'], true)) {
             $query->where('type', $type);
+        }
+
+        if ($dateFrom) {
+            $query->where('created_at', '>=', $dateFrom . ' 00:00:00');
+        }
+
+        if ($dateTo) {
+            $query->where('created_at', '<', Carbon::createFromFormat('!Y-m-d', $dateTo)->addDay());
         }
 
         // Keep legacy entries and N+1 summaries separate; group only identical
@@ -80,6 +95,8 @@ class DashboardController extends Controller
             'minTime' => $minTime,
             'sourceFilter' => $sourceFilter,
             'type' => $type,
+            'dateFrom' => $dateFrom,
+            'dateTo' => $dateTo,
         ]);
     }
 
