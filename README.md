@@ -178,9 +178,45 @@ Schedule::command('queryspy:prune')->daily();
 
 ## 🧩 Roadmap
 
-- [x] Show request paths for recorded queries
-- [ ] Improve optimization suggestions and reduce false positives
-- [x] Group identical slow queries within a request
+These are ideas for future releases, not features available today. The order can change as we learn from users.
+
+### 1. Make the package safe and reliable
+
+- [ ] Review recorded data and hide sensitive values by default, including SQL bindings and request details.
+- [ ] Let users choose which routes and database connections to monitor or ignore.
+- [ ] Add sampling and limits to control storage and performance costs.
+- [ ] Measure and document the performance cost of recording queries.
+- [ ] Test supported PHP and Laravel versions and common databases in CI.
+- [ ] Document production setup, access control, data retention and troubleshooting.
+
+### 2. Make problems easier to understand
+
+- [ ] Group similar queries even when their values differ.
+- [ ] Show the application file and line responsible for a query when available.
+- [ ] Improve suggestions, explain why each one applies and reduce incorrect warnings.
+- [ ] Let users ignore known or intentional warnings.
+- [ ] Add a summary of routes with the most queries and database time.
+
+### 3. Catch problems in tests
+
+- [ ] Add test helpers to limit query counts and detect possible N+1 issues.
+- [ ] Allow teams to record existing issues and fail tests only for new ones.
+- [ ] Provide a CI example and a machine-readable report.
+
+### 4. Add deeper analysis
+
+- [ ] Offer optional database query-plan analysis to help investigate slow queries.
+- [ ] Suggest possible indexes using available evidence and explain their trade-offs.
+- [ ] Improve monitoring for queue jobs and Artisan commands.
+- [ ] Explore integrations with Laravel Pulse and other monitoring tools.
+
+### 5. Help developers adopt and contribute
+
+- [ ] Add a changelog, upgrade instructions, contribution guide and security policy.
+- [ ] Add a small example application and a short dashboard demonstration.
+- [ ] Publish clear compatibility information and automate release checks.
+
+Already available: request paths and grouping identical slow queries within a request.
 
 ## 👩‍💻 Author
 
