@@ -185,7 +185,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### 1. Make the package safe and reliable
 
-- [ ] Review recorded data and hide sensitive values by default, including SQL bindings and request details.
 - [ ] Let users choose which routes and database connections to monitor or ignore.
 - [ ] Add sampling and limits to control storage and performance costs.
 - [ ] Measure and document the performance cost of recording queries.
@@ -218,8 +217,6 @@ These are ideas for future releases, not features available today. The order can
 - [ ] Add a changelog, upgrade instructions, contribution guide and security policy.
 - [ ] Add a small example application and a short dashboard demonstration.
 - [ ] Publish clear compatibility information and automate release checks.
-
-Already available: request paths and grouping identical slow queries within a request.
 
 ## 👩‍💻 Author
 
