@@ -16,6 +16,42 @@ class QuerySpyTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_filters_routes_and_connections_before_recording()
+    {
+        config([
+            'queryspy.environments' => ['testing'],
+            'queryspy.threshold' => 1,
+            'queryspy.routes.include' => ['orders/*'],
+            'queryspy.routes.exclude' => ['orders/private'],
+            'queryspy.connections.include' => [DB::connection()->getName()],
+        ]);
+        Log::shouldReceive('channel')->once()->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->once();
+        foreach (['orders/public', 'orders/private', 'other'] as $path) {
+            Route::get($path, function () {
+                event(new QueryExecuted('select ? as value', [1], 100, DB::connection()));
+                return 'OK';
+            });
+        }
+
+        $this->get('/orders/public')->assertOk();
+        $this->get('/orders/private')->assertOk();
+        $this->get('/other')->assertOk();
+        $this->assertDatabaseCount('query_spy_entries', 1);
+
+        config(['queryspy.connections.exclude' => [DB::connection()->getName()]]);
+        $this->get('/orders/public')->assertOk();
+        $this->assertDatabaseCount('query_spy_entries', 1);
+    }
+
+    #[Test]
+    public function route_includes_skip_queries_without_a_matched_route()
+    {
+        config(['queryspy.routes.include' => ['orders/*']]);
+        $this->assertFalse(\QuerySpy\Support\QuerySpy::allowsQuery(DB::connection()->getName()));
+    }
+
+    #[Test]
     public function it_assigns_the_same_request_id_within_a_request_and_a_new_one_for_the_next_request()
     {
         config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1]);

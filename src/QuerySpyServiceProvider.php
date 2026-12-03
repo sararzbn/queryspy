@@ -31,7 +31,7 @@ class QuerySpyServiceProvider extends ServiceProvider
         DB::listen(function ($query) {
 
             // Respect the master switch and the allowed environments.
-            if (!QuerySpy::isEnabled()) {
+            if (!QuerySpy::isEnabled() || !QuerySpy::allowsQuery($query->connectionName)) {
                 return;
             }
 

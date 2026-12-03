@@ -45,6 +45,8 @@ This creates `config/queryspy.php` with the following options:
 | `enabled` | `true` | Master switch. Set `QUERYSPY_ENABLED=false` in `.env` to disable capturing entirely. |
 | `environments` | `['local', 'staging']` | Only capture queries in these environments. An empty array `[]` means capture everywhere. |
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
+| `routes` | `include: [], exclude: []` | Select route URI patterns to capture or ignore. |
+| `connections` | `include: [], exclude: []` | Select database connection names to capture or ignore. |
 | `record_path_values` | `false` | Record actual request paths instead of route patterns when enabled via `QUERYSPY_RECORD_PATH_VALUES`. |
 | `record_bindings` | `false` | Record query binding values in the database and log when enabled via `QUERYSPY_RECORD_BINDINGS`. These values can include sensitive data. |
 | `record_query_string_values` | `false` | Record the full query string when enabled via `QUERYSPY_RECORD_QUERY_STRING_VALUES`. |
@@ -60,6 +62,19 @@ QUERYSPY_RECORD_QUERY_STRING_VALUES=false
 QUERYSPY_N_PLUS_ONE=true
 QUERYSPY_N_PLUS_ONE_THRESHOLD=5
 ```
+
+To limit which queries are monitored, edit `config/queryspy.php`:
+
+```php
+'routes' => ['include' => ['orders/*'], 'exclude' => ['orders/private']],
+'connections' => ['include' => ['mysql'], 'exclude' => []],
+```
+
+An empty `include` list allows all routes or connections. Exclusions take
+precedence. Route patterns match Laravel route URIs, such as `orders/{order}`;
+`*` matches any characters. When route includes are set, queries outside a
+matched route (including commands and jobs) are skipped. These filters apply to
+both slow queries and N+1 detection.
 
 > **⚠️ Upgrade note (v1.2):** QuerySpy now only captures queries in the
 > environments listed in `environments` (default `local` and `staging`), so it
@@ -185,7 +200,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### 1. Make the package safe and reliable
 
-- [ ] Let users choose which routes and database connections to monitor or ignore.
 - [ ] Add sampling and limits to control storage and performance costs.
 - [ ] Measure and document the performance cost of recording queries.
 - [ ] Test supported PHP and Laravel versions and common databases in CI.

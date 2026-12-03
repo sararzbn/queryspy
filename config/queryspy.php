@@ -14,6 +14,11 @@ return [
      */
     'environments' => ['local', 'staging'],
 
+    // Empty include lists allow all; exclusions take precedence. Route patterns
+    // match Laravel route URIs (without a leading slash), with * as a wildcard.
+    'routes' => ['include' => [], 'exclude' => []],
+    'connections' => ['include' => [], 'exclude' => []],
+
     /*
      * Queries slower than this many milliseconds are recorded.
      */
