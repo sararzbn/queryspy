@@ -67,7 +67,7 @@ class NPlusOneDetectionTest extends TestCase
         $this->assertDatabaseHas('query_spy_entries', [
             'type' => 'n_plus_one',
             'occurrences' => 3,
-            'route' => '/test-orders/123',
+            'route' => '/test-orders/{id}',
         ]);
     }
 

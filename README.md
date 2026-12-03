@@ -45,6 +45,8 @@ This creates `config/queryspy.php` with the following options:
 | `enabled` | `true` | Master switch. Set `QUERYSPY_ENABLED=false` in `.env` to disable capturing entirely. |
 | `environments` | `['local', 'staging']` | Only capture queries in these environments. An empty array `[]` means capture everywhere. |
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
+| `record_path_values` | `false` | Record actual request paths instead of route patterns when enabled via `QUERYSPY_RECORD_PATH_VALUES`. |
+| `record_bindings` | `false` | Record query binding values in the database and log when enabled via `QUERYSPY_RECORD_BINDINGS`. These values can include sensitive data. |
 | `record_query_string_values` | `false` | Record the full query string when enabled via `QUERYSPY_RECORD_QUERY_STRING_VALUES`. |
 | `n_plus_one.enabled` | `true` | Enable detection of possible N+1 queries. Override with `QUERYSPY_N_PLUS_ONE`. |
 | `n_plus_one.threshold` | `5` | Flag an Eloquent relationship query repeated at least this many times in one request. Override with `QUERYSPY_N_PLUS_ONE_THRESHOLD`. |
@@ -92,13 +94,14 @@ Sort by newest first or highest displayed time; the latter compares the slowest
 individual execution for slow queries with the total time for N+1 summaries.
 Choose **View executions** on a repeated slow-query group to see each recorded
 execution and its duration; the active minimum-time and date filters still apply.
-It shows the request path, such as `/orders/123`, when available; command-line
-queries have no route. Query strings are hidden by default. To record them in full,
-including potentially sensitive values, set `QUERYSPY_RECORD_QUERY_STRING_VALUES=true`.
-For example, `/orders/123?token=abc` is recorded as `/orders/123?[REDACTED]`
-by default, or in full when the setting is enabled.
-Paths themselves may also contain sensitive information. Run `php artisan migrate`
-after upgrading to add the column.
+It shows the route pattern, such as `/orders/{order}`, when available; command-line
+queries have no route. For example, `/orders/123?token=abc` is recorded as
+`/orders/{order}?[REDACTED]` by default. Set `QUERYSPY_RECORD_PATH_VALUES=true`
+to record actual paths, or `QUERYSPY_RECORD_QUERY_STRING_VALUES=true` to record
+full query strings. Both can expose sensitive information. SQL bindings are
+redacted by default; set `QUERYSPY_RECORD_BINDINGS=true` to store them in the
+database and log. Values written directly into SQL are recorded as part of the SQL.
+Existing records are not changed by these settings.
 
 Repeated slow queries with identical SQL and the same source location are grouped
 within a single web request. The count includes recorded slow queries only; faster

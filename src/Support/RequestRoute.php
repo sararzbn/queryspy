@@ -13,7 +13,9 @@ class RequestRoute
         }
 
         $request = request();
-        $path = $request->getPathInfo();
+        $path = config('queryspy.record_path_values', false)
+            ? $request->getPathInfo()
+            : '/' . ltrim(Route::current()->uri(), '/');
         $query = $request->server('QUERY_STRING');
 
         if ($query === null || $query === '') {

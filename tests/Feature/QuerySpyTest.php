@@ -39,7 +39,7 @@ class QuerySpyTest extends TestCase
     #[Test]
     public function it_can_record_the_full_query_string_when_enabled()
     {
-        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.record_query_string_values' => true]);
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.record_query_string_values' => true, 'queryspy.record_path_values' => true]);
         Log::shouldReceive('channel')->once()->with('queryspy')->andReturnSelf();
         Log::shouldReceive('info')->once();
 
@@ -65,7 +65,7 @@ class QuerySpyTest extends TestCase
         });
 
         $this->get('/orders/123?token=secret')->assertOk();
-        $this->assertDatabaseHas('query_spy_entries', ['route' => '/orders/123?[REDACTED]', 'type' => 'slow']);
+        $this->assertDatabaseHas('query_spy_entries', ['route' => '/orders/{order}?[REDACTED]', 'type' => 'slow']);
     }
 
     #[Test]
@@ -82,6 +82,20 @@ class QuerySpyTest extends TestCase
         event(new QueryExecuted('select * from users where email = ? and id = ?', ['sara@example.com', 42], 100, $connection));
 
         $this->assertSame(['[REDACTED]', '[REDACTED]'], QuerySpyEntry::firstOrFail()->bindings);
+    }
+
+    #[Test]
+    public function it_can_record_bindings_when_explicitly_enabled()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.record_bindings' => true]);
+        Log::shouldReceive('channel')->once()->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->once()->with('Slow query detected', \Mockery::on(
+            fn ($context) => $context['bindings'] === ['sara@example.com', 42]
+        ));
+
+        event(new QueryExecuted('select * from users where email = ? and id = ?', ['sara@example.com', 42], 100, DB::connection()));
+
+        $this->assertSame(['sara@example.com', 42], QuerySpyEntry::firstOrFail()->bindings);
     }
 
     #[Test]

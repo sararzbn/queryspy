@@ -25,6 +25,12 @@ return [
      */
     'retention_days' => env('QUERYSPY_RETENTION_DAYS', 7),
 
+    // Record route patterns instead of potentially sensitive path values by default.
+    'record_path_values' => env('QUERYSPY_RECORD_PATH_VALUES', false),
+
+    // Bindings may contain passwords or personal data. Opt in only when needed.
+    'record_bindings' => env('QUERYSPY_RECORD_BINDINGS', false),
+
     // Query string values are hidden unless explicitly enabled.
     'record_query_string_values' => env('QUERYSPY_RECORD_QUERY_STRING_VALUES', false),
 
