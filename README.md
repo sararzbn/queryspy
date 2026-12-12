@@ -231,7 +231,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### 1. Make the package safe and reliable
 
-- [ ] Test supported PHP and Laravel versions and common databases in CI.
 - [ ] Document production setup, access control, data retention and troubleshooting.
 
 ### 2. Make problems easier to understand
