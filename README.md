@@ -47,6 +47,8 @@ This creates `config/queryspy.php` with the following options:
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
 | `routes` | `include: [], exclude: []` | Select route URI patterns to capture or ignore. |
 | `connections` | `include: [], exclude: []` | Select database connection names to capture or ignore. |
+| `sample_rate` | `100` | Percentage of matched HTTP requests to inspect (`QUERYSPY_SAMPLE_RATE`). |
+| `max_queries_per_request` | `null` | Maximum eligible queries inspected per matched HTTP request (`QUERYSPY_MAX_QUERIES_PER_REQUEST`); `null` means unlimited. |
 | `record_path_values` | `false` | Record actual request paths instead of route patterns when enabled via `QUERYSPY_RECORD_PATH_VALUES`. |
 | `record_bindings` | `false` | Record query binding values in the database and log when enabled via `QUERYSPY_RECORD_BINDINGS`. These values can include sensitive data. |
 | `record_query_string_values` | `false` | Record the full query string when enabled via `QUERYSPY_RECORD_QUERY_STRING_VALUES`. |
@@ -75,6 +77,14 @@ precedence. Route patterns match Laravel route URIs, such as `orders/{order}`;
 `*` matches any characters. When route includes are set, queries outside a
 matched route (including commands and jobs) are skipped. These filters apply to
 both slow queries and N+1 detection.
+
+For high-traffic applications, set `QUERYSPY_SAMPLE_RATE=10` to inspect about
+10% of matched HTTP requests. Set `QUERYSPY_MAX_QUERIES_PER_REQUEST=100` to
+inspect at most the first 100 eligible queries in each selected request. The
+same sampling decision applies to all queries in a request. Queries past the
+limit are not inspected, so slow queries and N+1 issues can be missed or have
+incomplete totals. Commands, jobs and queries outside matched routes are not
+sampled or capped by these settings. Existing records are not affected.
 
 > **⚠️ Upgrade note (v1.2):** QuerySpy now only captures queries in the
 > environments listed in `environments` (default `local` and `staging`), so it
@@ -200,7 +210,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### 1. Make the package safe and reliable
 
-- [ ] Add sampling and limits to control storage and performance costs.
 - [ ] Measure and document the performance cost of recording queries.
 - [ ] Test supported PHP and Laravel versions and common databases in CI.
 - [ ] Document production setup, access control, data retention and troubleshooting.

@@ -41,6 +41,10 @@ class QuerySpyServiceProvider extends ServiceProvider
                 return;
             }
 
+            if (!QuerySpy::shouldCaptureRequestQuery()) {
+                return;
+            }
+
             $source = $this->resolveSource();
             $route = RequestRoute::current();
             $requestId = RequestId::current();

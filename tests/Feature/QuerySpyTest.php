@@ -16,6 +16,34 @@ class QuerySpyTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_caps_eligible_queries_per_request_and_resets_for_the_next_request()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.max_queries_per_request' => 1]);
+        Log::shouldReceive('channel')->twice()->with('queryspy')->andReturnSelf();
+        Log::shouldReceive('info')->twice();
+        Route::get('/sample-cap', function () {
+            event(new QueryExecuted('select ? as value', [1], 100, DB::connection()));
+            event(new QueryExecuted('select ? as value', [2], 100, DB::connection()));
+            return 'OK';
+        });
+        $this->get('/sample-cap')->assertOk();
+        $this->get('/sample-cap')->assertOk();
+        $this->assertDatabaseCount('query_spy_entries', 2);
+    }
+
+    #[Test]
+    public function zero_sampling_skips_the_whole_request()
+    {
+        config(['queryspy.environments' => ['testing'], 'queryspy.threshold' => 1, 'queryspy.sample_rate' => 0]);
+        Route::get('/sample-zero', function () {
+            event(new QueryExecuted('select ? as value', [1], 100, DB::connection()));
+            return 'OK';
+        });
+        $this->get('/sample-zero')->assertOk();
+        $this->assertDatabaseCount('query_spy_entries', 0);
+    }
+
+    #[Test]
     public function it_filters_routes_and_connections_before_recording()
     {
         config([

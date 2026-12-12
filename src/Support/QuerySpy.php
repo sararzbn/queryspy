@@ -7,6 +7,32 @@ use Illuminate\Support\Str;
 
 class QuerySpy
 {
+    public static function shouldCaptureRequestQuery(): bool
+    {
+        if (!Route::current()) {
+            return true;
+        }
+
+        $attributes = request()->attributes;
+        if (!$attributes->has('_queryspy_sampled')) {
+            $rate = max(0, min(100, (float) config('queryspy.sample_rate', 100)));
+            $attributes->set('_queryspy_sampled', $rate >= 100 || ($rate > 0 && random_int(1, 1000000) <= $rate * 10000));
+        }
+
+        if (!$attributes->get('_queryspy_sampled')) {
+            return false;
+        }
+
+        $count = $attributes->get('_queryspy_query_count', 0);
+        $limit = config('queryspy.max_queries_per_request');
+        if ($limit !== null && $count >= max(0, (int) $limit)) {
+            return false;
+        }
+
+        $attributes->set('_queryspy_query_count', $count + 1);
+        return true;
+    }
+
     public static function allowsQuery(string $connection): bool
     {
         $allowedConnections = config('queryspy.connections.include', []);

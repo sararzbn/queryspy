@@ -19,6 +19,11 @@ return [
     'routes' => ['include' => [], 'exclude' => []],
     'connections' => ['include' => [], 'exclude' => []],
 
+    // HTTP request sampling (0–100 percent) and optional per-request query cap.
+    // Commands and jobs without a matched HTTP route are not affected.
+    'sample_rate' => env('QUERYSPY_SAMPLE_RATE', 100),
+    'max_queries_per_request' => env('QUERYSPY_MAX_QUERIES_PER_REQUEST', null),
+
     /*
      * Queries slower than this many milliseconds are recorded.
      */
