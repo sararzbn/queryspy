@@ -67,7 +67,8 @@ class DashboardController extends Controller
 
         // Keep legacy entries and N+1 summaries separate; group only identical
         // slow SQL from the same request and source location.
-        $query->selectRaw('MIN(id) as id, sql, type, request_id, source_file, source_line, route, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at')
+        $query->select('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
+            ->selectRaw('MIN(id) as id, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at')
             ->groupBy('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
             ->groupByRaw("CASE WHEN request_id IS NULL OR type <> 'slow' THEN id ELSE NULL END");
 
