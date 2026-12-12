@@ -80,8 +80,4 @@ jobs:
           fi
 
       - name: Run test suite
-        run: |
-          vendor/bin/phpunit > /tmp/queryspy-output.txt 2>&1 || {
-            php -r '$message = file_get_contents("/tmp/queryspy-output.txt"); $message = str_replace(["%", "\r", "\n"], ["%25", "%0D", "%0A"], substr($message, 0, 10000)); echo "::error::$message\n";'
-            exit 1
-          }
+        run: vendor/bin/phpunit
