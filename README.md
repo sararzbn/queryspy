@@ -204,13 +204,33 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('queryspy:prune')->daily();
 ```
 
+## ⏱️ Measuring overhead
+
+Run the manual benchmark from a development checkout after `composer install`:
+
+```bash
+vendor/bin/phpunit benchmarks/QueryOverheadTest.php
+```
+
+It runs 200 `SELECT 1` queries in each case and reports the median of five
+rounds: QuerySpy disabled, enabled without recording slow queries, and enabled
+with every query recorded. The disabled case still has QuerySpy installed.
+It uses an in-memory SQLite database, with N+1 detection disabled and no HTTP
+route. It includes database and logging work when recording, but does not measure
+a complete web request or other database drivers. It writes benchmark records
+and logs to the Testbench application; use a development checkout only.
+
+One local run on PHP 8.4.23 produced 1.77 ms disabled, 10.87 ms enabled, and
+130.91 ms recording per 200 queries. These are illustrative measurements, not
+production guarantees; results depend on hardware, database, queries and setup.
+Benchmark your own application before enabling QuerySpy in production.
+
 ## 🧩 Roadmap
 
 These are ideas for future releases, not features available today. The order can change as we learn from users.
 
 ### 1. Make the package safe and reliable
 
-- [ ] Measure and document the performance cost of recording queries.
 - [ ] Test supported PHP and Laravel versions and common databases in CI.
 - [ ] Document production setup, access control, data retention and troubleshooting.
 
