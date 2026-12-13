@@ -2,6 +2,8 @@
 
 namespace QuerySpy\Support;
 
+use Illuminate\Support\Str;
+
 class helpers
 {
     public static function getSuggestionForQuery(string $sql): string
@@ -20,16 +22,16 @@ class helpers
         foreach ($projection as $index => $token) {
             $previous = $projection[$index - 1] ?? null;
             if ($token === '*' && ($index === 0 || in_array($previous, ['distinct', 'all', ',', '.'], true))) {
-                $suggestions[] = 'Avoid SELECT * when you only need some columns; returning fewer columns can reduce transferred data.';
+                $suggestions['select_star'] = 'Avoid SELECT * when you only need some columns; returning fewer columns can reduce transferred data.';
                 break;
             }
         }
 
         if (!in_array('where', $tokens, true)) {
             if (in_array($verb, ['update', 'delete'], true)) {
-                $suggestions[] = 'This query has no WHERE clause and may affect every row. Add a WHERE clause if you intended to affect only specific rows.';
+                $suggestions['missing_where_write'] = 'This query has no WHERE clause and may affect every row. Add a WHERE clause if you intended to affect only specific rows.';
             } elseif ($isSelect && $from !== false) {
-                $suggestions[] = 'Consider adding a WHERE clause if you only need some rows; it can reduce the rows returned.';
+                $suggestions['missing_where_select'] = 'Consider adding a WHERE clause if you only need some rows; it can reduce the rows returned.';
             }
         }
 
@@ -37,20 +39,34 @@ class helpers
         $hasAggregate = (bool) array_intersect($projection, ['count', 'sum', 'avg', 'min', 'max']);
         if ($isSelect && $from !== false && !in_array('limit', $tokens, true) && !in_array('fetch', $tokens, true)
             && !in_array('top', $projection, true) && !($hasAggregate && !$hasGroupBy)) {
-            $suggestions[] = 'Consider using LIMIT if you only need part of the result; it can reduce the number of rows returned.';
+            $suggestions['limit'] = 'Consider using LIMIT if you only need part of the result; it can reduce the number of rows returned.';
         }
 
         if (count(array_keys($tokens, 'join', true)) >= 2) {
-            $suggestions[] = 'Multiple JOINs detected; inspect the query plan and indexes to see where time is spent.';
+            $suggestions['multiple_joins'] = 'Multiple JOINs detected; inspect the query plan and indexes to see where time is spent.';
         }
         if (self::hasSequence($tokens, ['order', 'by'])) {
-            $suggestions[] = 'ORDER BY may require sorting many rows; inspect the query plan and relevant indexes.';
+            $suggestions['order_by'] = 'ORDER BY may require sorting many rows; inspect the query plan and relevant indexes.';
         }
         if (self::hasSequence($tokens, ['not', 'in'])) {
-            $suggestions[] = 'NOT IN can be costly on large sets; inspect the query plan and consider NULL behavior before changing it.';
+            $suggestions['not_in'] = 'NOT IN can be costly on large sets; inspect the query plan and consider NULL behavior before changing it.';
         }
 
-        return $suggestions ? implode(' | ', $suggestions) : 'No suggestions found';
+        $found = count($suggestions);
+        foreach ($suggestions as $rule => $message) {
+            foreach (config('queryspy.suggestions.ignore.' . $rule, []) as $pattern) {
+                if (Str::is(strtolower($pattern), strtolower($sql))) {
+                    unset($suggestions[$rule]);
+                    break;
+                }
+            }
+        }
+
+        if ($suggestions) {
+            return implode(' | ', $suggestions);
+        }
+
+        return $found ? 'Suggestions hidden by configuration' : 'No suggestions found';
     }
 
     /** Return words and punctuation outside quoted values, comments and parentheses. */

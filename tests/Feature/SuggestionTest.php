@@ -9,6 +9,25 @@ use PHPUnit\Framework\Attributes\Test;
 class SuggestionTest extends TestCase
 {
     #[Test]
+    public function it_hides_only_the_chosen_suggestion_for_matching_sql()
+    {
+        config(['queryspy.suggestions.ignore' => ['limit' => ['*FROM orders*']]]);
+
+        $orders = helpers::getSuggestionForQuery('SELECT * from orders');
+        $this->assertStringNotContainsString('LIMIT', $orders);
+        $this->assertStringContainsString('SELECT *', $orders);
+        $this->assertStringContainsString('LIMIT', helpers::getSuggestionForQuery('SELECT * from users'));
+    }
+
+    #[Test]
+    public function a_star_hides_a_rule_for_every_sql_statement()
+    {
+        config(['queryspy.suggestions.ignore' => ['limit' => ['*']]]);
+        $this->assertSame('Suggestions hidden by configuration', helpers::getSuggestionForQuery('SELECT id FROM users WHERE active = 1'));
+        $this->assertSame('No suggestions found', helpers::getSuggestionForQuery('SELECT id FROM users WHERE active = 1 LIMIT 10'));
+    }
+
+    #[Test]
     public function it_ignores_keywords_in_strings_and_comments()
     {
         $sql = "SELECT id FROM orders /* WHERE ignored LIMIT 2 */ WHERE note = 'order by'";

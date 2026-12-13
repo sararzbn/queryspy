@@ -56,6 +56,7 @@ for an example channel configuration.
 | `record_path_values` | `false` | Record actual request paths instead of route patterns when enabled via `QUERYSPY_RECORD_PATH_VALUES`. |
 | `record_bindings` | `false` | Record query binding values in the database and log when enabled via `QUERYSPY_RECORD_BINDINGS`. These values can include sensitive data. |
 | `record_query_string_values` | `false` | Record the full query string when enabled via `QUERYSPY_RECORD_QUERY_STRING_VALUES`. |
+| `suggestions.ignore` | `[]` | Hide specific suggestion rules for SQL matching configured patterns. |
 | `n_plus_one.enabled` | `true` | Enable detection of possible N+1 queries. Override with `QUERYSPY_N_PLUS_ONE`. |
 | `n_plus_one.threshold` | `5` | Flag an Eloquent relationship query repeated at least this many times in one request. Override with `QUERYSPY_N_PLUS_ONE_THRESHOLD`. |
 
@@ -148,6 +149,27 @@ Suggestions identify common SQL patterns and explain why they might matter;
 they do not inspect the database query plan or guarantee a faster query. Review
 each suggestion against the intended results. Some SQL syntax is intentionally
 left without suggestions when it cannot be interpreted safely.
+
+To hide a known suggestion, add its rule and SQL patterns to `config/queryspy.php`:
+
+```php
+'suggestions' => [
+    'ignore' => [
+        'limit' => ['*orders*'], // Hide LIMIT advice for SQL containing "orders".
+        'order_by' => ['*'],     // Hide ORDER BY advice for all queries.
+    ],
+],
+```
+
+Available rule names: `select_star`, `missing_where_select`,
+`missing_where_write`, `limit`, `multiple_joins`, `order_by` and `not_in`.
+Patterns match the entire recorded SQL, ignoring letter case; `*` matches any
+number of characters. Matching uses the stored SQL text, which often contains
+`?` placeholders rather than binding values. Hiding suggestions changes only
+their display, not which queries are recorded or N+1 detection. For grouped
+queries, matching uses the example SQL shown in the dashboard. An all-hidden set is labelled
+"Suggestions hidden by configuration". Be especially careful when hiding
+`missing_where_write`: it warns that an update or deletion may affect every row.
 
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
@@ -308,7 +330,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### Make problems easier to understand
 
-- [ ] Let users ignore known or intentional warnings.
 - [ ] Add a summary of routes with the most queries and database time.
 
 ### Catch problems in tests

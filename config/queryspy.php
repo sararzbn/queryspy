@@ -44,6 +44,9 @@ return [
     // Query string values are hidden unless explicitly enabled.
     'record_query_string_values' => env('QUERYSPY_RECORD_QUERY_STRING_VALUES', false),
 
+    // Hide selected suggestion rules for SQL matching these wildcard patterns.
+    'suggestions' => ['ignore' => []],
+
     /*
      * N+1 query detection. QuerySpy watches the queries within a single
      * request and, when the same query shape runs many times, records it
