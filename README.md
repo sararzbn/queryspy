@@ -303,7 +303,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### Make problems easier to understand
 
-- [ ] Show the application file and line responsible for a query when available.
 - [ ] Improve suggestions, explain why each one applies and reduce incorrect warnings.
 - [ ] Let users ignore known or intentional warnings.
 - [ ] Add a summary of routes with the most queries and database time.
