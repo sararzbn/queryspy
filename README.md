@@ -12,7 +12,7 @@ Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
 
 ## 🚀 Features
 
-- Logs all slow database queries
+- Records slow database queries when enabled and allowed by your filters
 - Detects possible N+1 queries caused by repeated Eloquent relationship loading
 - Dark dashboard with search, filters, and pagination
 - Records request paths for slow queries and possible N+1 issues
@@ -40,11 +40,15 @@ php artisan vendor:publish --tag=queryspy-config
 
 This creates `config/queryspy.php` with the following options:
 
+QuerySpy also uses a `queryspy` log channel. See [Log channel and retention](#log-channel-and-retention)
+for an example channel configuration.
+
 | Option | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Master switch. Set `QUERYSPY_ENABLED=false` in `.env` to disable capturing entirely. |
 | `environments` | `['local', 'staging']` | Only capture queries in these environments. An empty array `[]` means capture everywhere. |
 | `threshold` | `300` | Queries slower than this many milliseconds are recorded. Override with `QUERYSPY_THRESHOLD`. |
+| `retention_days` | `7` | Default age in days for `queryspy:prune`; override with `QUERYSPY_RETENTION_DAYS`. |
 | `routes` | `include: [], exclude: []` | Select route URI patterns to capture or ignore. |
 | `connections` | `include: [], exclude: []` | Select database connection names to capture or ignore. |
 | `sample_rate` | `100` | Percentage of matched HTTP requests to inspect (`QUERYSPY_SAMPLE_RATE`). |
@@ -204,6 +208,70 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('queryspy:prune')->daily();
 ```
 
+## Production setup
+
+QuerySpy does not capture queries in production by default. To enable it, first
+publish its configuration and run the migrations as described above, then add
+`production` to the `environments` array in `config/queryspy.php`:
+
+```php
+'environments' => ['local', 'staging', 'production'],
+```
+
+Set `QUERYSPY_ENABLED=true` and choose a threshold appropriate for your app.
+If the application uses cached configuration, rebuild the cache after changing
+configuration or `.env` values. Consider the route/connection filters, HTTP
+sampling and per-request query limit described in the configuration section;
+these can reduce work but may cause issues to be missed. Measure the impact on
+your own application before enabling it for real traffic.
+
+### Dashboard access and sensitive data
+
+Outside `local`, the dashboard denies access unless the application defines and
+allows the `viewQuerySpy` gate shown in [Dashboard](#dashboard). Make sure the
+application authenticates users before that check and grants access only to
+trusted users. Verify both an authorized and an unauthorized account. Captured
+SQL, literal values, source paths, optional request details and exports may
+contain sensitive data. Limit access to the database, logs and export files as
+well as the dashboard.
+
+### Log channel and retention
+
+QuerySpy writes slow-query logs through the `queryspy` Laravel log channel.
+Define the channel in `config/logging.php`, for example:
+
+```php
+'queryspy' => [
+    'driver' => 'single',
+    'path' => storage_path('logs/queryspy.log'),
+    'level' => 'info',
+],
+```
+
+Add this entry inside the existing `channels` array. Use the scheduled
+`queryspy:prune` command above to delete old database entries. Pruning is not
+automatic until scheduled, and it does **not** remove log or export files;
+configure log rotation and retention separately for your environment. The
+`queryspy:clear` command deletes all QuerySpy database entries and empties the
+`storage/logs/queryspy.log` file if present; it does not delete exports. If you
+choose another log path or a different channel driver, manage those logs
+separately. JSON and CSV exports are stored in `storage/queryspy`.
+
+### Troubleshooting
+
+- **No entries:** check `QUERYSPY_ENABLED`, the current environment, threshold,
+  route/connection filters, sampling and the per-request query limit. Fast
+  queries below the threshold do not appear as slow queries.
+- **Dashboard returns 403:** outside `local`, check the `viewQuerySpy` gate and
+  that the user is authenticated before the gate runs.
+- **Dashboard says it is not ready:** run `php artisan migrate` on the intended
+  database and confirm all QuerySpy migrations have run.
+- **Settings appear unchanged:** check the published config and rebuild the
+  application's configuration cache if used. Existing records are not updated
+  when capture settings change.
+- **Logs are missing or go to Laravel's emergency log:** verify the `queryspy`
+  log channel exists and its destination is writable.
+
 ## ⏱️ Measuring overhead
 
 Run the manual benchmark from a development checkout after `composer install`:
@@ -229,11 +297,7 @@ Benchmark your own application before enabling QuerySpy in production.
 
 These are ideas for future releases, not features available today. The order can change as we learn from users.
 
-### 1. Make the package safe and reliable
-
-- [ ] Document production setup, access control, data retention and troubleshooting.
-
-### 2. Make problems easier to understand
+### Make problems easier to understand
 
 - [ ] Group similar queries even when their values differ.
 - [ ] Show the application file and line responsible for a query when available.
@@ -241,20 +305,20 @@ These are ideas for future releases, not features available today. The order can
 - [ ] Let users ignore known or intentional warnings.
 - [ ] Add a summary of routes with the most queries and database time.
 
-### 3. Catch problems in tests
+### Catch problems in tests
 
 - [ ] Add test helpers to limit query counts and detect possible N+1 issues.
 - [ ] Allow teams to record existing issues and fail tests only for new ones.
 - [ ] Provide a CI example and a machine-readable report.
 
-### 4. Add deeper analysis
+### Add deeper analysis
 
 - [ ] Offer optional database query-plan analysis to help investigate slow queries.
 - [ ] Suggest possible indexes using available evidence and explain their trade-offs.
 - [ ] Improve monitoring for queue jobs and Artisan commands.
 - [ ] Explore integrations with Laravel Pulse and other monitoring tools.
 
-### 5. Help developers adopt and contribute
+### Help developers adopt and contribute
 
 - [ ] Add a changelog, upgrade instructions, contribution guide and security policy.
 - [ ] Add a small example application and a short dashboard demonstration.
