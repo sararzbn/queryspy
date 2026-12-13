@@ -16,7 +16,7 @@ Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
 - Detects possible N+1 queries caused by repeated Eloquent relationship loading
 - Dark dashboard with search, filters, and pagination
 - Records request paths for slow queries and possible N+1 issues
-- Groups identical slow queries from the same request and source, showing their count and total time
+- Groups similar slow queries from the same request and source, showing their count and total time
 - Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
 - CLI commands to export or clear query logs
 - Works out of the box with zero config
@@ -132,10 +132,14 @@ redacted by default; set `QUERYSPY_RECORD_BINDINGS=true` to store them in the
 database and log. Values written directly into SQL are recorded as part of the SQL.
 Existing records are not changed by these settings.
 
-Repeated slow queries with identical SQL and the same source location are grouped
-within a single web request. The count includes recorded slow queries only; faster
-queries are not counted. N+1 summaries and entries recorded before this feature
-remain separate. SQL with different literal values is not grouped automatically.
+Repeated slow queries with the same SQL shape and source location are grouped
+within a single web request, including common numeric and quoted-string literals
+with different values. SQL with unsupported or ambiguous syntax is grouped only
+when its text matches exactly. The dashboard shows an example SQL statement;
+the executions page shows the original SQL for each execution. The count includes
+recorded slow queries only; faster queries are not counted. Existing entries
+without a fingerprint retain exact-SQL grouping, and N+1 summaries remain separate.
+Run `php artisan migrate` after upgrading to add the fingerprint column.
 The **Repetitions** column shows the count. For a group of slow queries, **Slowest**
 is the longest individual execution and **Total** is the sum of recorded execution
 times. For an N+1 summary, **Total** is the combined time of its detected executions.
@@ -299,7 +303,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### Make problems easier to understand
 
-- [ ] Group similar queries even when their values differ.
 - [ ] Show the application file and line responsible for a query when available.
 - [ ] Improve suggestions, explain why each one applies and reduce incorrect warnings.
 - [ ] Let users ignore known or intentional warnings.

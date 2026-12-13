@@ -64,7 +64,7 @@ class NPlusOneDetector
      */
     public function storeDetectedNPlusOneQueries(int $threshold): void
     {
-        if (empty($this->queries) || !Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'route') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
+        if (empty($this->queries) || !Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'route') || !Schema::hasColumn('query_spy_entries', 'request_id') || !Schema::hasColumn('query_spy_entries', 'sql_fingerprint')) {
             $this->queries = [];
 
             return;

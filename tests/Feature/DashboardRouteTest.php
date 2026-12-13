@@ -12,6 +12,49 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function it_groups_queries_with_different_literal_values_and_shows_each_execution()
+    {
+        $base = ['bindings' => [], 'type' => 'slow', 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111', 'source_file' => 'app/Orders.php', 'source_line' => 10];
+        $first = QuerySpyEntry::create($base + ['sql' => "select * from orders where id = 1 and status = 'new'", 'time_ms' => 400]);
+        QuerySpyEntry::create($base + ['sql' => "select * from orders where id = 2 and status = 'paid'", 'time_ms' => 600]);
+
+        $response = $this->get('/queryspy')->assertOk()->assertSee('Total: 1000 ms');
+        $this->assertCount(1, $response->viewData('entries'));
+        $this->get('/queryspy/entries/' . $first->id)->assertOk()->assertSee('id = 1')->assertSee('id = 2');
+        $this->get('/queryspy/entries/' . $first->id . '?search=paid')->assertOk()->assertSee('id = 2')->assertDontSee('id = 1');
+    }
+
+    #[Test]
+    public function unsupported_sql_and_legacy_entries_are_not_incorrectly_grouped()
+    {
+        $base = ['bindings' => [], 'type' => 'slow', 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111', 'time_ms' => 400];
+        QuerySpyEntry::create($base + ['sql' => 'select "field1" from users']);
+        QuerySpyEntry::create($base + ['sql' => 'select "field2" from users']);
+        $legacy = QuerySpyEntry::create($base + ['sql' => 'select id from users where id = 1']);
+        $legacy->sql_fingerprint = null;
+        $legacy->save();
+        $this->assertCount(3, $this->get('/queryspy')->assertOk()->viewData('entries'));
+    }
+
+    #[Test]
+    public function fingerprint_preserves_identifiers_and_handles_escaped_quotes()
+    {
+        $fingerprint = \QuerySpy\Support\SqlFingerprint::class;
+        $this->assertSame(
+            $fingerprint::make("select `field1` from t where name = 'O''Brien' and amount = 1.5"),
+            $fingerprint::make("select `field1` from t where name = 'Sara' and amount = 2.5")
+        );
+        $this->assertNotSame(
+            $fingerprint::make('select `field1` from t where id = 1'),
+            $fingerprint::make('select `field2` from t where id = 1')
+        );
+        $this->assertNotSame(
+            $fingerprint::make("select 'unclosed 1"),
+            $fingerprint::make("select 'unclosed 2")
+        );
+    }
+
+    #[Test]
     public function it_shows_only_matching_individual_executions_and_keeps_filters()
     {
         $base = ['sql' => 'select * from orders where id = ?', 'bindings' => [], 'type' => 'slow', 'route' => '/orders', 'source_file' => 'app/Orders.php', 'source_line' => 10];

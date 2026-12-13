@@ -23,7 +23,7 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
+        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id') || !Schema::hasColumn('query_spy_entries', 'sql_fingerprint')) {
             return view('queryspy::dashboard-not-ready');
         }
 
@@ -65,11 +65,12 @@ class DashboardController extends Controller
             $query->where('created_at', '<', Carbon::createFromFormat('!Y-m-d', $dateTo)->addDay());
         }
 
-        // Keep legacy entries and N+1 summaries separate; group only identical
-        // slow SQL from the same request and source location.
-        $query->select('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
-            ->selectRaw('MIN(id) as id, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at')
-            ->groupBy('sql', 'type', 'request_id', 'source_file', 'source_line', 'route')
+        // Old rows without a fingerprint retain exact-SQL grouping.
+        $sqlColumn = $query->getQuery()->getGrammar()->wrap('sql');
+        $query->select('sql_fingerprint', 'type', 'request_id', 'source_file', 'source_line', 'route')
+            ->selectRaw("MIN($sqlColumn) as $sqlColumn, MIN(id) as id, MAX(occurrences) as occurrences, COUNT(*) as repetitions, MAX(time_ms) as time_ms, SUM(time_ms) as total_time_ms, MAX(created_at) as created_at")
+            ->groupBy('sql_fingerprint', 'type', 'request_id', 'source_file', 'source_line', 'route')
+            ->groupByRaw("CASE WHEN sql_fingerprint IS NULL THEN $sqlColumn ELSE NULL END")
             ->groupByRaw("CASE WHEN request_id IS NULL OR type <> 'slow' THEN id ELSE NULL END");
 
         if ($sort === 'slowest') {
@@ -114,7 +115,7 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id')) {
+        if (!Schema::hasTable('query_spy_entries') || !Schema::hasColumn('query_spy_entries', 'request_id') || !Schema::hasColumn('query_spy_entries', 'sql_fingerprint')) {
             return view('queryspy::dashboard-not-ready');
         }
 
@@ -127,10 +128,19 @@ class DashboardController extends Controller
         $executions = QuerySpyEntry::query()
             ->where('type', 'slow')
             ->where('request_id', $entry->request_id)
-            ->where('sql', $entry->sql)
             ->where('source_file', $entry->source_file)
             ->where('source_line', $entry->source_line)
             ->where('route', $entry->route);
+
+        if ($entry->sql_fingerprint === null) {
+            $executions->whereNull('sql_fingerprint')->where('sql', $entry->sql);
+        } else {
+            $executions->where('sql_fingerprint', $entry->sql_fingerprint);
+        }
+
+        if (request('search')) {
+            $executions->where('sql', 'like', '%' . request('search') . '%');
+        }
 
         if (request('min_time')) {
             $executions->where('time_ms', '>=', (float) request('min_time'));

@@ -7,13 +7,12 @@
             <div><h2 id="executions-heading">Individual executions</h2><p>Recorded slow executions from the same request and source. Active time and date filters still apply.</p></div>
             <span class="count">{{ $executions->total() }} executions</span>
         </div>
-        <div class="detail-sql"><code>{{ $entry->sql }}</code></div>
         @if ($executions->count())
             <div class="table-wrap"><table>
-                <thead><tr><th>Recorded at</th><th>Duration</th></tr></thead>
+                <thead><tr><th>Recorded at</th><th>Duration</th><th>SQL</th></tr></thead>
                 <tbody>
                 @foreach ($executions as $execution)
-                    <tr><td class="date">{{ $execution->created_at?->format('Y-m-d H:i:s') ?? 'unknown' }}</td><td class="duration">{{ round($execution->time_ms, 2) }} ms</td></tr>
+                    <tr><td class="date">{{ $execution->created_at?->format('Y-m-d H:i:s') ?? 'unknown' }}</td><td class="duration">{{ round($execution->time_ms, 2) }} ms</td><td><code>{{ $execution->sql }}</code></td></tr>
                 @endforeach
                 </tbody>
             </table></div>
