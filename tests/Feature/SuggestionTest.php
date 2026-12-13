@@ -9,6 +9,46 @@ use PHPUnit\Framework\Attributes\Test;
 class SuggestionTest extends TestCase
 {
     #[Test]
+    public function it_ignores_keywords_in_strings_and_comments()
+    {
+        $sql = "SELECT id FROM orders /* WHERE ignored LIMIT 2 */ WHERE note = 'order by'";
+        $suggestion = helpers::getSuggestionForQuery($sql);
+        $this->assertStringNotContainsString('ORDER BY', $suggestion);
+        $this->assertStringContainsString('LIMIT', $suggestion);
+        $this->assertStringNotContainsString('Consider adding a WHERE', $suggestion);
+        $this->assertStringContainsString('Consider adding a WHERE', helpers::getSuggestionForQuery("SELECT id, 'WHERE' AS example FROM orders"));
+    }
+
+    #[Test]
+    public function it_does_not_confuse_a_subquery_where_with_an_outer_where()
+    {
+        $sql = 'UPDATE orders SET status = (SELECT status FROM settings WHERE id = 1)';
+        $this->assertStringContainsString('may affect every row', helpers::getSuggestionForQuery($sql));
+    }
+
+    #[Test]
+    public function it_does_not_recommend_limit_for_single_row_aggregates()
+    {
+        foreach (['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'] as $aggregate) {
+            $this->assertStringNotContainsString('LIMIT', helpers::getSuggestionForQuery("SELECT $aggregate(amount) FROM orders"));
+        }
+    }
+
+    #[Test]
+    public function it_does_not_suggest_select_star_for_multiplication_or_literals()
+    {
+        foreach (["SELECT price * quantity FROM orders WHERE note = 'select *' LIMIT 10", 'SELECT COUNT(*) FROM orders'] as $sql) {
+            $this->assertStringNotContainsString('Avoid SELECT *', helpers::getSuggestionForQuery($sql));
+        }
+    }
+
+    #[Test]
+    public function it_does_not_guess_at_unsupported_sql()
+    {
+        $this->assertSame('No suggestions found', helpers::getSuggestionForQuery('SELECT $$ WHERE LIMIT $$ FROM orders'));
+    }
+
+    #[Test]
     public function it_does_not_suggest_limit_for_a_count_query()
     {
         $suggestion = helpers::getSuggestionForQuery('SELECT COUNT(*) FROM users');

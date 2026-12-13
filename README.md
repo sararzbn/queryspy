@@ -17,7 +17,7 @@ Supports Laravel 11, 12, and 13. Laravel 13 requires PHP 8.3 or later.
 - Dark dashboard with search, filters, and pagination
 - Records request paths for slow queries and possible N+1 issues
 - Groups similar slow queries from the same request and source, showing their count and total time
-- Smart suggestions (e.g. avoid SELECT *, use WHERE, add LIMIT)
+- Contextual suggestions for common query patterns (e.g. SELECT *, WHERE, LIMIT)
 - CLI commands to export or clear query logs
 - Works out of the box with zero config
 - Automated test suite
@@ -143,6 +143,11 @@ Run `php artisan migrate` after upgrading to add the fingerprint column.
 The **Repetitions** column shows the count. For a group of slow queries, **Slowest**
 is the longest individual execution and **Total** is the sum of recorded execution
 times. For an N+1 summary, **Total** is the combined time of its detected executions.
+
+Suggestions identify common SQL patterns and explain why they might matter;
+they do not inspect the database query plan or guarantee a faster query. Review
+each suggestion against the intended results. Some SQL syntax is intentionally
+left without suggestions when it cannot be interpreted safely.
 
 The dashboard is accessible in the `local` environment. In other environments,
 define a `viewQuerySpy` gate in your application to authorize access. For example,
@@ -303,7 +308,6 @@ These are ideas for future releases, not features available today. The order can
 
 ### Make problems easier to understand
 
-- [ ] Improve suggestions, explain why each one applies and reduce incorrect warnings.
 - [ ] Let users ignore known or intentional warnings.
 - [ ] Add a summary of routes with the most queries and database time.
 

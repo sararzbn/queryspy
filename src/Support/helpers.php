@@ -4,52 +4,110 @@ namespace QuerySpy\Support;
 
 class helpers
 {
-    /**
-     * @param string $sql
-     * @return string
-     */
     public static function getSuggestionForQuery(string $sql): string
     {
-        $normalized = strtolower($sql);
-        $suggestions = [];
-        $isSelectQuery = preg_match('/^\s*select\b/i', $sql) === 1;
-        $isUpdateOrDelete = preg_match('/^\s*(update|delete)\b/i', $sql) === 1;
-
-        if (str_contains($normalized, 'select *')) {
-            $suggestions[] = 'Avoid SELECT *; specify columns';
+        $tokens = self::topLevelTokens($sql);
+        if ($tokens === null || !$tokens) {
+            return 'No suggestions found';
         }
 
-        if (!str_contains($normalized, 'where')) {
-            if ($isUpdateOrDelete) {
-                $suggestions[] = 'This query has no WHERE clause and may affect every row. Add a WHERE clause if you intended to affect only specific rows.';
-            } elseif ($isSelectQuery) {
-                $suggestions[] = 'Consider adding a WHERE clause';
+        $suggestions = [];
+        $verb = $tokens[0];
+        $isSelect = $verb === 'select';
+        $from = array_search('from', $tokens, true);
+        $projection = $isSelect && $from !== false ? array_slice($tokens, 1, $from - 1) : [];
+
+        foreach ($projection as $index => $token) {
+            $previous = $projection[$index - 1] ?? null;
+            if ($token === '*' && ($index === 0 || in_array($previous, ['distinct', 'all', ',', '.'], true))) {
+                $suggestions[] = 'Avoid SELECT * when you only need some columns; returning fewer columns can reduce transferred data.';
+                break;
             }
         }
 
-        // A plain COUNT query returns one row, so LIMIT does not reduce its result size.
-        $isCountQuery = preg_match('/^\s*select\s+count\s*\(/i', $sql) === 1;
-
-        if ($isSelectQuery && !$isCountQuery && !str_contains($normalized, 'limit')) {
-            $suggestions[] = 'Consider using LIMIT to reduce result size';
+        if (!in_array('where', $tokens, true)) {
+            if (in_array($verb, ['update', 'delete'], true)) {
+                $suggestions[] = 'This query has no WHERE clause and may affect every row. Add a WHERE clause if you intended to affect only specific rows.';
+            } elseif ($isSelect && $from !== false) {
+                $suggestions[] = 'Consider adding a WHERE clause if you only need some rows; it can reduce the rows returned.';
+            }
         }
 
-        if (substr_count($normalized, ' join ') >= 2) {
-            $suggestions[] = 'Multiple JOINs detected; consider query simplification or indexing foreign keys';
+        $hasGroupBy = self::hasSequence($tokens, ['group', 'by']);
+        $hasAggregate = (bool) array_intersect($projection, ['count', 'sum', 'avg', 'min', 'max']);
+        if ($isSelect && $from !== false && !in_array('limit', $tokens, true) && !in_array('fetch', $tokens, true)
+            && !in_array('top', $projection, true) && !($hasAggregate && !$hasGroupBy)) {
+            $suggestions[] = 'Consider using LIMIT if you only need part of the result; it can reduce the number of rows returned.';
         }
 
-        if (str_contains($normalized, 'order by')) {
-            $suggestions[] = 'ORDER BY can slow down large result sets; consider indexing or limiting results';
+        if (count(array_keys($tokens, 'join', true)) >= 2) {
+            $suggestions[] = 'Multiple JOINs detected; inspect the query plan and indexes to see where time is spent.';
         }
-
-        if (str_contains($normalized, 'not in')) {
-            $suggestions[] = 'NOT IN may be inefficient on large sets; use LEFT JOIN with NULL check if possible';
+        if (self::hasSequence($tokens, ['order', 'by'])) {
+            $suggestions[] = 'ORDER BY may require sorting many rows; inspect the query plan and relevant indexes.';
         }
-
-        if (preg_match('/(select|where)\s+\(.*select.*\)/', $normalized)) {
-            $suggestions[] = 'Subqueries can be costly; consider restructuring or joining';
+        if (self::hasSequence($tokens, ['not', 'in'])) {
+            $suggestions[] = 'NOT IN can be costly on large sets; inspect the query plan and consider NULL behavior before changing it.';
         }
 
         return $suggestions ? implode(' | ', $suggestions) : 'No suggestions found';
+    }
+
+    /** Return words and punctuation outside quoted values, comments and parentheses. */
+    private static function topLevelTokens(string $sql): ?array
+    {
+        // Dollar-quoted strings and backslash escaping vary by database; do not guess.
+        if (str_contains($sql, '$') || str_contains($sql, '\\') || str_contains(rtrim($sql, " \t\r\n;"), ';')) {
+            return null;
+        }
+
+        $tokens = [];
+        $depth = 0;
+        $length = strlen($sql);
+        for ($offset = 0; $offset < $length;) {
+            $rest = substr($sql, $offset);
+            if (preg_match('/\A(?:\s+|--[^\r\n]*|\/\*[\s\S]*?\*\/)/', $rest, $match)) {
+                $offset += strlen($match[0]);
+                continue;
+            }
+            if (str_starts_with($rest, '/*') || $rest[0] === '#') {
+                return null;
+            }
+            if (in_array($rest[0], ["'", '"', '`'], true)) {
+                $quote = preg_quote($rest[0], '/');
+                if (!preg_match('/\A' . $quote . '(?:' . $quote . $quote . '|[^' . $quote . '])*' . $quote . '/s', $rest, $match)) {
+                    return null;
+                }
+                $offset += strlen($match[0]);
+                continue;
+            }
+            if ($rest[0] === '(') {
+                $depth++;
+            } elseif ($rest[0] === ')') {
+                if (--$depth < 0) {
+                    return null;
+                }
+            } elseif ($depth === 0 && preg_match('/\A[a-zA-Z_][a-zA-Z_0-9]*/', $rest, $match)) {
+                $tokens[] = strtolower($match[0]);
+                $offset += strlen($match[0]);
+                continue;
+            } elseif ($depth === 0 && str_contains('*,.', $rest[0])) {
+                $tokens[] = $rest[0];
+            }
+            $offset++;
+        }
+
+        return $depth === 0 ? $tokens : null;
+    }
+
+    private static function hasSequence(array $tokens, array $sequence): bool
+    {
+        for ($i = 0; $i <= count($tokens) - count($sequence); $i++) {
+            if (array_slice($tokens, $i, count($sequence)) === $sequence) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
