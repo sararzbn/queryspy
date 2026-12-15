@@ -119,6 +119,11 @@ https://my-app.test/queryspy
 
 Search by SQL or source, filter by minimum execution time, query type, or date range, and
 browse results 20 at a time. The dashboard also shows when each entry was recorded.
+It also summarizes up to 10 routes by the total time of their recorded slow
+executions, showing the number of those executions. Active dashboard filters
+apply. Fast queries, commands without a route and N+1 summary rows are excluded,
+so these figures are not the total number or database time of all queries.
+Sampling and per-request limits can make the recorded figures incomplete.
 Both dates are inclusive, and you may enter just a start or end date.
 Sort by newest first or highest displayed time; the latter compares the slowest
 individual execution for slow queries with the total time for N+1 summaries.
@@ -330,7 +335,7 @@ These are ideas for future releases, not features available today. The order can
 
 ### Make problems easier to understand
 
-- [ ] Add a summary of routes with the most queries and database time.
+- [ ] Explore full per-route query counts and database time, including fast queries.
 
 ### Catch problems in tests
 

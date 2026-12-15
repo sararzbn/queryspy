@@ -12,6 +12,27 @@ class DashboardRouteTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function route_summary_counts_recorded_slow_executions_and_respects_filters()
+    {
+        $base = ['bindings' => [], 'type' => 'slow', 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111'];
+        QuerySpyEntry::create($base + ['sql' => 'select orders', 'route' => '/orders', 'time_ms' => 400]);
+        QuerySpyEntry::create($base + ['sql' => 'select orders', 'route' => '/orders', 'time_ms' => 600]);
+        QuerySpyEntry::create($base + ['sql' => 'select users', 'route' => '/users', 'time_ms' => 1500]);
+        QuerySpyEntry::create($base + ['sql' => 'select cli', 'route' => null, 'time_ms' => 9000]);
+        QuerySpyEntry::create(['sql' => 'select nplus', 'bindings' => [], 'type' => 'n_plus_one', 'route' => '/orders', 'time_ms' => 9999, 'occurrences' => 8]);
+
+        $summary = $this->get('/queryspy')->assertOk()->viewData('routeSummary');
+        $this->assertSame(['/users', '/orders'], $summary->pluck('route')->all());
+        $this->assertEquals(2, $summary[1]->slow_count);
+        $this->assertEquals(1000, $summary[1]->total_time_ms);
+
+        $filtered = $this->get('/queryspy?min_time=500')->assertOk()->viewData('routeSummary');
+        $this->assertEquals(1, $filtered[1]->slow_count);
+        $this->assertEquals(600, $filtered[1]->total_time_ms);
+        $this->assertCount(0, $this->get('/queryspy?type=n_plus_one')->assertOk()->viewData('routeSummary'));
+    }
+
+    #[Test]
     public function it_groups_queries_with_different_literal_values_and_shows_each_execution()
     {
         $base = ['bindings' => [], 'type' => 'slow', 'request_id' => '6f8e71bc-d249-4a37-9773-f1d76ff4c111', 'source_file' => 'app/Orders.php', 'source_line' => 10];

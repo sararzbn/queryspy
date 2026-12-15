@@ -65,6 +65,19 @@ class DashboardController extends Controller
             $query->where('created_at', '<', Carbon::createFromFormat('!Y-m-d', $dateTo)->addDay());
         }
 
+        // Count only recorded slow executions, not N+1 summaries, which may
+        // overlap with the individual slow queries already counted here.
+        $routeSummary = (clone $query)
+            ->where('type', 'slow')
+            ->whereNotNull('route')
+            ->select('route')
+            ->selectRaw('COUNT(*) as slow_count, SUM(time_ms) as total_time_ms')
+            ->groupBy('route')
+            ->orderByDesc('total_time_ms')
+            ->orderBy('route')
+            ->limit(10)
+            ->get();
+
         // Old rows without a fingerprint retain exact-SQL grouping.
         $sqlColumn = $query->getQuery()->getGrammar()->wrap('sql');
         $query->select('sql_fingerprint', 'type', 'request_id', 'source_file', 'source_line', 'route')
@@ -99,6 +112,7 @@ class DashboardController extends Controller
 
         return view('queryspy::dashboard', [
             'entries' => $entries,
+            'routeSummary' => $routeSummary,
             'search' => $search,
             'minTime' => $minTime,
             'sourceFilter' => $sourceFilter,

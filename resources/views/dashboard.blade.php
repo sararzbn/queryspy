@@ -27,6 +27,23 @@
         </div>
     @endif
 
+    <section class="route-summary" aria-labelledby="route-summary-heading">
+        <h3 id="route-summary-heading">Recorded slow queries by route</h3>
+        <p>Up to 10 routes, sorted by total time of recorded slow executions. Active filters apply. Fast queries and N+1 summaries are not included.</p>
+        @if ($routeSummary->isNotEmpty())
+            <div class="table-wrap"><table>
+                <thead><tr><th>Route</th><th>Recorded slow executions</th><th>Total recorded slow time</th></tr></thead>
+                <tbody>
+                @foreach ($routeSummary as $route)
+                    <tr><td>{{ $route->route }}</td><td>{{ $route->slow_count }}</td><td class="duration">{{ round($route->total_time_ms, 2) }} ms</td></tr>
+                @endforeach
+                </tbody>
+            </table></div>
+        @else
+            <p>No recorded slow queries with a route match the current filters.</p>
+        @endif
+    </section>
+
     @if (count($entries))
         <div class="table-wrap"><table>
             <thead>

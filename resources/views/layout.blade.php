@@ -64,6 +64,9 @@
         .duration { color: #f5c984; font-weight: 700; white-space: nowrap; } .date { white-space: nowrap; }
         code { color: #d7e9ef; background: transparent; padding: 0; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
         .sql-cell { min-width: 240px; max-width: 460px; } .suggestion { min-width: 200px; color: #94a5b9; }
+        .route-summary { margin: 0 24px 24px; border: 1px solid #344258; border-radius: 10px; overflow: hidden; }
+        .route-summary h3 { margin: 18px 18px 0; font-size: 14px; }
+        .route-summary p { margin: 8px 18px 16px; color: #a9b5c6; font-size: 12px; line-height: 1.5; }
         .copy-sql { display: block; margin: 10px 0 0; padding: 5px 9px; border: 1px solid #40516a; border-radius: 6px; background: #192638; color: #c4d2e2; font-size: 11px; font-weight: 600; }
         .copy-sql[hidden] { display: none; } .copy-sql:hover { background: #263a50; color: #fff; }
         .copy-status { display: block; margin-top: 5px; color: #a7f3d0; font-size: 11px; }
